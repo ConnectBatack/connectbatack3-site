@@ -38,24 +38,29 @@ function enPublic<T>(appel: () => Promise<T>): Promise<T> {
 // Variable serveur uniquement (jamais NEXT_PUBLIC_). Sans secret, aucune adresse n'est transmise.
 const SECRET_PROXY = process.env.BACKEND_PROXY_SECRET || "";
 
-// Adresse réelle du visiteur.
-// - Sur Vercel : x-vercel-forwarded-for, que Vercel réécrit lui-même « pour empêcher la
-//   falsification d'adresse » (documentation Vercel, Request headers). On n'utilise pas
-//   x-real-ip : la documentation ne dit pas que Vercel écrase une valeur envoyée par le visiteur.
-// - Ailleurs (serveur local) : la dernière adresse de x-forwarded-for, celle qu'a vue le
-//   dernier relais, jamais celles écrites par le visiteur au début de la liste.
+// Adresse réelle du visiteur, lue seulement là où le visiteur ne peut pas l'inventer :
+// - Sur Vercel (VERCEL=1, option « Enable access to System Environment Variables » cochée) :
+//   x-vercel-forwarded-for, que Vercel réécrit lui-même « pour empêcher la falsification
+//   d'adresse » (documentation Vercel, Request headers). x-real-ip n'est pas utilisé : la
+//   documentation ne dit pas que Vercel écrase une valeur envoyée par le visiteur.
+// - Derrière un proxy qui AJOUTE l'adresse du visiteur à x-forwarded-for (par exemple Nginx
+//   avec $proxy_add_x_forwarded_for), si SITE_BEHIND_PROXY=1 : la dernière adresse de la liste.
+// - Sinon : aucune adresse. Next.js ne remplace pas un x-forwarded-for envoyé par le visiteur
+//   (il ne l'écrit que s'il est absent) : sans proxy devant, cette valeur serait inventable.
 async function adresseVisiteur(): Promise<string> {
   try {
     const h = await headers();
     if (process.env.VERCEL === "1") {
-      const vercel = (h.get("x-vercel-forwarded-for") || "").split(",")[0].trim();
-      if (vercel) return vercel;
+      return (h.get("x-vercel-forwarded-for") || "").split(",")[0].trim();
     }
-    const liste = (h.get("x-forwarded-for") || "")
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
-    return liste.length > 0 ? liste[liste.length - 1] : "";
+    if (process.env.SITE_BEHIND_PROXY === "1") {
+      const liste = (h.get("x-forwarded-for") || "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      return liste.length > 0 ? liste[liste.length - 1] : "";
+    }
+    return "";
   } catch {
     return "";
   }
