@@ -24,11 +24,12 @@ export async function POST(request) {
   }
 
   try {
+    // Noms de champs attendus par le backend (modèle SubscriptionCreate).
     const data = await SuiviDesProjetsRgpdService.followProjectApiV1SubscriptionsFollowPost({
       email,
-      project_slug: projet,
-      language: langue,
-      consent_given: true,
+      projet,
+      langue,
+      consentement: true,
     });
     return NextResponse.json({ ok: true, ...data }, { status: 201 });
   } catch (err) {
