@@ -10,11 +10,15 @@ export async function GET(_request, { params }) {
     }
     const buf = await res.arrayBuffer();
     const contentType = res.headers.get("content-type") || "application/octet-stream";
+    // On reprend la règle de cache du backend : « public » pour les photos publiques,
+    // « private, no-store » pour les reçus et justificatifs. Par défaut : rien en cache.
+    const cache = res.headers.get("cache-control") || "private, no-store";
     return new NextResponse(buf, {
       status: 200,
       headers: {
         "Content-Type": contentType,
-        "Cache-Control": "public, max-age=300",
+        "Cache-Control": cache,
+        "X-Content-Type-Options": "nosniff",
       },
     });
   } catch {
