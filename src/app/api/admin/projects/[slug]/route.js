@@ -1,4 +1,6 @@
 import { revalidatePath } from "next/cache";
+import { NextResponse } from "next/server";
+import { origineAutorisee } from "@/lib/requete";
 import { ProjetsService, executerAvecSessionLib2, lireCorpsMutation } from "@/lib2/serveur";
 
 export async function PATCH(request, { params }) {
@@ -16,6 +18,9 @@ export async function PATCH(request, { params }) {
 }
 
 export async function DELETE(request, { params }) {
+  if (!origineAutorisee(request)) {
+    return NextResponse.json({ detail: "Origine non autorisée." }, { status: 403 });
+  }
   const { slug } = await params;
   const res = await executerAvecSessionLib2(
     () => ProjetsService.deleteProjectApiV1ProjectsSlugDelete(slug),
