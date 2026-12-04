@@ -1,6 +1,6 @@
 import "server-only";
 import { AsyncLocalStorage } from "node:async_hooks";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { covidebaComptes, covidebaContact } from "@/donnees/covideba";
 import { ecrituresExemple, instanceExemple } from "@/donnees/exemple-gestion";
@@ -33,6 +33,44 @@ const contextePublic = new AsyncLocalStorage<boolean>();
 function enPublic<T>(appel: () => Promise<T>): Promise<T> {
   return contextePublic.run(true, appel);
 }
+
+// Secret partagé avec le backend : il prouve que l'adresse transmise vient bien du site.
+// Variable serveur uniquement (jamais NEXT_PUBLIC_). Sans secret, aucune adresse n'est transmise.
+const SECRET_PROXY = process.env.BACKEND_PROXY_SECRET || "";
+
+// Adresse réelle du visiteur.
+// - Sur Vercel : x-vercel-forwarded-for, que Vercel réécrit lui-même « pour empêcher la
+//   falsification d'adresse » (documentation Vercel, Request headers). On n'utilise pas
+//   x-real-ip : la documentation ne dit pas que Vercel écrase une valeur envoyée par le visiteur.
+// - Ailleurs (serveur local) : la dernière adresse de x-forwarded-for, celle qu'a vue le
+//   dernier relais, jamais celles écrites par le visiteur au début de la liste.
+async function adresseVisiteur(): Promise<string> {
+  try {
+    const h = await headers();
+    if (process.env.VERCEL === "1") {
+      const vercel = (h.get("x-vercel-forwarded-for") || "").split(",")[0].trim();
+      if (vercel) return vercel;
+    }
+    const liste = (h.get("x-forwarded-for") || "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    return liste.length > 0 ? liste[liste.length - 1] : "";
+  } catch {
+    return "";
+  }
+}
+
+OpenAPI.HEADERS = async () => {
+  const entetes: Record<string, string> = {};
+  if (!SECRET_PROXY || contextePublic.getStore()) return entetes;
+  const ip = await adresseVisiteur();
+  if (ip) {
+    entetes["X-CB3-Proxy-Secret"] = SECRET_PROXY;
+    entetes["X-CB3-Client-IP"] = ip;
+  }
+  return entetes;
+};
 
 OpenAPI.TOKEN = async () => {
   const override = tokenOverrideStorage.getStore();
