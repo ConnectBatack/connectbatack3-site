@@ -27,9 +27,17 @@ export const PARITE_FCFA = 655.957;
 
 const tokenOverrideStorage = new AsyncLocalStorage<string>();
 
+// Appels « publics » (vitrine) : ni cookie ni en-tête du visiteur ne sont lus. Sans cela,
+// Next.js considère chaque page comme personnalisée et la recalcule à chaque visite.
+const contextePublic = new AsyncLocalStorage<boolean>();
+function enPublic<T>(appel: () => Promise<T>): Promise<T> {
+  return contextePublic.run(true, appel);
+}
+
 OpenAPI.TOKEN = async () => {
   const override = tokenOverrideStorage.getStore();
   if (override !== undefined) return override;
+  if (contextePublic.getStore()) return "";
   try {
     const store = await cookies();
     return store.get(ACCESS_COOKIE)?.value || "";
@@ -186,7 +194,11 @@ function normaliserProjetBackend(p: any) {
   };
 }
 
-export async function chargerInfosCovideba() {
+export function chargerInfosCovideba() {
+  return enPublic(chargerInfosCovidebaInterne);
+}
+
+async function chargerInfosCovidebaInterne() {
   try {
     const data = await avecDelai(DonsDPTsAvecReUService.getPaymentAccountsApiV1DonationsAccountsGet());
     return {
@@ -214,7 +226,11 @@ export async function chargerInfosCovideba() {
   }
 }
 
-export async function chargerProjetsSite() {
+export function chargerProjetsSite() {
+  return enPublic(chargerProjetsSiteInterne);
+}
+
+async function chargerProjetsSiteInterne() {
   try {
     const items = await avecDelai(ProjetsService.listProjectsApiV1ProjectsGet(false));
     if (Array.isArray(items) && items.length > 0) {
@@ -231,7 +247,11 @@ export async function chargerProjetsSite() {
   }));
 }
 
-export async function chargerProjetSite(slug: string) {
+export function chargerProjetSite(slug: string) {
+  return enPublic(() => chargerProjetSiteInterne(slug));
+}
+
+async function chargerProjetSiteInterne(slug: string) {
   try {
     const item = await avecDelai(ProjetsService.getProjectApiV1ProjectsSlugGet(slug));
     return normaliserProjetBackend(item);
@@ -280,7 +300,11 @@ function formaterEcritureRegistre(e: any) {
   };
 }
 
-export async function chargerTransparenceSite() {
+export function chargerTransparenceSite() {
+  return enPublic(chargerTransparenceSiteInterne);
+}
+
+async function chargerTransparenceSiteInterne() {
   try {
     const data = await avecDelai(VitrinePubliqueService.getPublicTransparencyApiV1PublicTransparenceGet());
     const collectedFcfa = Math.max(0, Math.round(Number(data.total_collected_eur || 0) * PARITE_FCFA));
