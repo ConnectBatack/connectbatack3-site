@@ -1,6 +1,5 @@
 // Règles du don, partagées par le formulaire (navigateur) et par la route serveur (/api/don).
 // Le don se fait par dépôt ou virement sur le compte du COVIDEBA, puis soumission du reçu.
-import { idsProjets } from "@/donnees/projets";
 import { langues } from "@/i18n/config";
 
 export const DON_MENSUEL_ACTIF = false;
@@ -21,6 +20,9 @@ export const TAILLE_MAX_RECU = 10 * 1024 * 1024; // 10 Mo
 export const TYPES_RECU_AUTORISES = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
 
 const reEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Identifiant de projet : seul le format est vérifié ici. Le backend vérifie que le projet
+// existe (les projets ajoutés dans l'espace de gestion ne sont pas dans src/donnees/projets.js).
+const reProjet = /^[a-z0-9-]{2,64}$/;
 const estTexte = (v, max) => typeof v === "string" && v.length <= max;
 
 export function verifierDon(don) {
@@ -30,7 +32,7 @@ export function verifierDon(don) {
   if (typeof m !== "number" || !Number.isInteger(m) || m < MONTANT_MIN || m > MONTANT_MAX) erreurs.push("montant");
   if (!frequences.includes(don.frequence ?? "ponctuel")) erreurs.push("frequence");
   if (!moyensDepot.includes(don.moyen)) erreurs.push("moyen");
-  if (don.projet !== undefined && don.projet !== "" && !idsProjets.includes(don.projet)) erreurs.push("projet");
+  if (don.projet !== undefined && don.projet !== "" && (typeof don.projet !== "string" || !reProjet.test(don.projet))) erreurs.push("projet");
   if (!estTexte(don.nom, 100) || don.nom.trim().length < 1) erreurs.push("nom");
   if (don.prenom !== undefined && !estTexte(don.prenom, 100)) erreurs.push("prenom");
 
