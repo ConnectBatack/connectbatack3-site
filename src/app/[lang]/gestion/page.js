@@ -31,11 +31,29 @@ export default async function TableauDeBord({ params }) {
     [t.aContresigner, String(aContresigner)],
   ];
 
+  const peutEditerSite = session.role === "admin" || session.role === "membre";
+  const peutValiderDons = session.role === "admin" || session.role === "tresorier";
+
   const raccourcis = [
-    { href: `/${lang}/gestion/projets`, titre: t.raccourcis.projetsTitre, texte: t.raccourcis.projetsTexte },
-    { href: `/${lang}/gestion/parametres`, titre: t.raccourcis.parametresTitre, texte: t.raccourcis.parametresTexte },
-    { href: `/${lang}/gestion/registre`, titre: t.raccourcis.registreTitre, texte: t.raccourcis.registreTexte },
-    { href: `/${lang}/gestion/plan`, titre: t.raccourcis.planTitre, texte: t.raccourcis.planTexte },
+    ...(peutEditerSite
+      ? [
+          { href: `/${lang}/gestion/projets`, titre: t.raccourcis.projetsTitre, texte: t.raccourcis.projetsTexte },
+          { href: `/${lang}/gestion/parametres`, titre: t.raccourcis.parametresTitre, texte: t.raccourcis.parametresTexte },
+        ]
+      : []),
+    ...(peutValiderDons
+      ? [
+          {
+            href: `/${lang}/gestion/registre`,
+            titre: l === "en" ? "Verify & confirm donations" : "Vérifier et confirmer les dons",
+            texte:
+              l === "en"
+                ? `${aContresigner} pending receipt(s) to check and validate.`
+                : `${aContresigner} don(s) ou écriture(s) en attente de vérification de preuve.`,
+          },
+          { href: `/${lang}/gestion/plan`, titre: t.raccourcis.planTitre, texte: t.raccourcis.planTexte },
+        ]
+      : []),
   ];
 
   return (

@@ -10,11 +10,12 @@ export async function GET(_request, { params }) {
     }
     const buf = await res.arrayBuffer();
     const contentType = res.headers.get("content-type") || "application/octet-stream";
+    const cacheControl = res.headers.get("cache-control") || "private, no-store";
     return new NextResponse(buf, {
       status: 200,
       headers: {
         "Content-Type": contentType,
-        "Cache-Control": "public, max-age=300",
+        "Cache-Control": cacheControl,
       },
     });
   } catch {

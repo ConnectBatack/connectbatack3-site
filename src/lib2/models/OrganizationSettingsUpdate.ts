@@ -12,7 +12,9 @@ export type OrganizationSettingsUpdate = {
     bank_name?: (string | null);
     bank_account?: (string | null);
     mobile_money_mtn?: (string | null);
+    mobile_money_mtn_name?: (string | null);
     mobile_money_orange?: (string | null);
+    mobile_money_orange_name?: (string | null);
     postal_address?: (string | null);
     other_info?: (string | null);
 };

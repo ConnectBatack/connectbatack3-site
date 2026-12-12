@@ -17,12 +17,13 @@ export default function TableauEcritures({ ecritures, g, langue }) {
             <th scope="col" className="nombre">{c.entree}</th>
             <th scope="col" className="nombre">{c.sortie}</th>
             <th scope="col">{c.etat}</th>
+            <th scope="col">{langue === "en" ? "Proof" : "Preuve"}</th>
             <th scope="col">{c.hash}</th>
           </tr>
         </thead>
         <tbody>
           {ecritures.map((e) => (
-            <tr key={e.numero}>
+            <tr key={e.id || e.numero}>
               <td>{e.numero}</td>
               <td>{date(e.date)}</td>
               <td>{e.libelle}</td>
@@ -31,6 +32,20 @@ export default function TableauEcritures({ ecritures, g, langue }) {
               <td className="nombre">{montant(e.sortie, e.devise)}</td>
               <td>
                 <span className={`etat etat-${e.etat}`}>{g.registre.etats[e.etat]}</span>
+              </td>
+              <td>
+                {e.justificatifMediaId ? (
+                  <a
+                    href={`/api/media/${encodeURIComponent(e.justificatifMediaId)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="lien-fleche"
+                  >
+                    {langue === "en" ? "Receipt" : "Reçu"}
+                  </a>
+                ) : (
+                  <span className="aide">—</span>
+                )}
               </td>
               <td><code>{e.hash}</code></td>
             </tr>

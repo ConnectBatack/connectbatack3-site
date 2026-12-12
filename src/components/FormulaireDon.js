@@ -316,8 +316,24 @@ export default function FormulaireDon({ t, exemple, titresProjets, langue, liens
               {comptes.titulaire && <div><dt>{t.compteTitulaire}</dt><dd>{comptes.titulaire}</dd></div>}
               {comptes.banque && <div><dt>{t.compteBanque}</dt><dd>{comptes.banque}</dd></div>}
               {comptes.compteBancaire && <div><dt>{t.compteNumero}</dt><dd><code>{comptes.compteBancaire}</code></dd></div>}
-              {comptes.mtnMomo && <div><dt>{t.compteMtn}</dt><dd><code>{comptes.mtnMomo}</code></dd></div>}
-              {comptes.orangeMoney && <div><dt>{t.compteOrange}</dt><dd><code>{comptes.orangeMoney}</code></dd></div>}
+              {comptes.mtnMomo && (
+                <div>
+                  <dt>{t.compteMtn}</dt>
+                  <dd>
+                    <code>{comptes.mtnMomo}</code>
+                    {comptes.mtnMomoNom ? ` — ${comptes.mtnMomoNom}` : ""}
+                  </dd>
+                </div>
+              )}
+              {comptes.orangeMoney && (
+                <div>
+                  <dt>{t.compteOrange}</dt>
+                  <dd>
+                    <code>{comptes.orangeMoney}</code>
+                    {comptes.orangeMoneyNom ? ` — ${comptes.orangeMoneyNom}` : ""}
+                  </dd>
+                </div>
+              )}
               {comptes.adressePostale && <div><dt>Adresse</dt><dd>{comptes.adressePostale}</dd></div>}
               {comptes.autresInfos && <div><dt>Note</dt><dd>{comptes.autresInfos}</dd></div>}
             </dl>

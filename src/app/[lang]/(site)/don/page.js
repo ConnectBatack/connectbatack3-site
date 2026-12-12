@@ -3,6 +3,7 @@ import { chargerDictionnaire } from "@/i18n/dictionnaires";
 import { alternatesPage } from "@/i18n/config";
 import { DON_MENSUEL_ACTIF } from "@/lib/regles-don";
 import { chargerInfosCovideba, chargerProjetsSite } from "@/lib2/serveur";
+import ComptesDepot from "@/components/ComptesDepot";
 import FormulaireDon, { FormulaireDonDepuisAdresse } from "@/components/FormulaireDon";
 
 export async function generateMetadata({ params }) {
@@ -41,6 +42,7 @@ export default async function PageDon({ params }) {
           <h1>{dict.don.titre}</h1>
           <p>{dict.don.intro}</p>
         </div>
+        <ComptesDepot comptes={comptes} lang={lang} />
         <Suspense fallback={<FormulaireDon {...proprietes} />}>
           <FormulaireDonDepuisAdresse {...proprietes} messageAnnule={dict.merci.annule} />
         </Suspense>

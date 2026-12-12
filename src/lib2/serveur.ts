@@ -201,7 +201,9 @@ export async function chargerInfosCovideba() {
         banque: data.bank_name || covidebaComptes.banque,
         compteBancaire: data.bank_account || covidebaComptes.compteBancaire,
         mtnMomo: data.mobile_money_mtn || covidebaComptes.mtnMomo,
+        mtnMomoNom: data.mobile_money_mtn_name || covidebaComptes.mtnMomoNom,
         orangeMoney: data.mobile_money_orange || covidebaComptes.orangeMoney,
+        orangeMoneyNom: data.mobile_money_orange_name || covidebaComptes.orangeMoneyNom,
         adressePostale: data.postal_address || "",
         autresInfos: data.other_info || "",
       },
@@ -272,11 +274,17 @@ function formaterEcritureRegistre(e: any) {
     date: e.entry_date,
     libelle: e.label,
     compte: e.account,
+    direction: e.direction,
     entree,
     sortie,
     devise: e.currency,
+    montantFcfa: Number(e.amount_fcfa_equiv || 0),
     etat: e.status,
     hash: hashCourt,
+    donationId: e.donation_id || null,
+    justificatifMediaId: e.justificatif_media_id || null,
+    receiptNumber: e.receipt_number || "",
+    rejectionReason: e.rejection_reason || "",
   };
 }
 

@@ -9,5 +9,7 @@ export const covidebaComptes = {
   banque: "",
   compteBancaire: "",
   mtnMomo: "",
+  mtnMomoNom: "",
   orangeMoney: "",
+  orangeMoneyNom: "",
 };

@@ -30,7 +30,7 @@ export default async function PageGestionProjets({ params, searchParams }) {
         projetsInitiaux={projets}
         mediasInitiaux={medias}
         nouveauInitial={nouveauInitial}
-        peutModifier={session.role !== "encadrant" && !session.mustChangePassword}
+        peutModifier={(session.role === "admin" || session.role === "membre") && !session.mustChangePassword}
         estAdmin={session.role === "admin"}
       />
     </>

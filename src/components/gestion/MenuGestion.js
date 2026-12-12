@@ -110,6 +110,7 @@ export default function MenuGestion({
   langueUi,
   titreEspace,
   labelNouveauProjet,
+  afficherNouveauProjet = true,
   groupes,
   utilisateur,
   labelSite,
@@ -175,15 +176,17 @@ export default function MenuGestion({
           )}
         </div>
 
-        <Link
-          href={`/${lang}/gestion/projets?nouveau=1`}
-          className="gmail-compose-btn"
-          title={labelNouveauProjet}
-          onClick={() => setMobileOuvert(false)}
-        >
-          <IconeMenu nom="plus" />
-          {!reduite && <span>{labelNouveauProjet}</span>}
-        </Link>
+        {afficherNouveauProjet && (
+          <Link
+            href={`/${lang}/gestion/projets?nouveau=1`}
+            className="gmail-compose-btn"
+            title={labelNouveauProjet}
+            onClick={() => setMobileOuvert(false)}
+          >
+            <IconeMenu nom="plus" />
+            {!reduite && <span>{labelNouveauProjet}</span>}
+          </Link>
+        )}
 
         <nav className="gmail-nav" aria-label={titreEspace}>
           {groupes.map((groupe, idx) => (

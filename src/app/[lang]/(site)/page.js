@@ -3,10 +3,11 @@ import Image from "next/image";
 import { chargerDictionnaire } from "@/i18n/dictionnaires";
 import { alternatesPage } from "@/i18n/config";
 import { cheminPhoto } from "@/donnees/projets";
-import { chargerProjetsSite } from "@/lib2/serveur";
+import { chargerInfosCovideba, chargerProjetsSite } from "@/lib2/serveur";
 import { montantsProposes } from "@/lib/regles-don";
 import Montant from "@/components/Montant";
 import Apparition from "@/components/Apparition";
+import ComptesDepot from "@/components/ComptesDepot";
 import Diaporama from "@/components/Diaporama";
 import Parallaxe from "@/components/Parallaxe";
 import CarteProjet from "@/components/CarteProjet";
@@ -22,7 +23,11 @@ export async function generateMetadata({ params }) {
 
 export default async function Accueil({ params }) {
   const { lang } = await params;
-  const [dict, listeProjets] = await Promise.all([chargerDictionnaire(lang), chargerProjetsSite()]);
+  const [dict, listeProjets, { comptes }] = await Promise.all([
+    chargerDictionnaire(lang),
+    chargerProjetsSite(),
+    chargerInfosCovideba(),
+  ]);
   const a = dict.accueil;
   const besoinProjet = listeProjets.find((p) => p.isFeaturedNeed) || listeProjets[0];
   const besoinTitre = besoinProjet?.textes?.title?.[lang] || besoinProjet?.textes?.title?.fr || a.besoinTitre;
@@ -97,6 +102,9 @@ export default async function Accueil({ params }) {
           ))}
         </div>
         <p className="note-exemple">{dict.noteExemple}</p>
+        <div className="comptes-depot-accueil">
+          <ComptesDepot comptes={comptes} lang={lang} afficherLienDon />
+        </div>
       </section>
 
       <section className="section section-sombre">

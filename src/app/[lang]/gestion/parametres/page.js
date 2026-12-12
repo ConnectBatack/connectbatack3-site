@@ -14,14 +14,19 @@ export default async function PageParametres({ params }) {
   let orgInitiale = null;
   let utilisateursInitiaux = [];
 
-  if (!session.mustChangePassword && session.role === "admin") {
+  const estSuperAdmin = session.role === "admin";
+  const peutEditerOrg = session.role === "admin" || session.role === "membre";
+
+  if (!session.mustChangePassword && peutEditerOrg) {
     const [orgData, usersData] = await Promise.all([
       AdministrationParamTresDuSiteComptesService.readOrganizationSettingsApiV1SettingsOrganizationGet().catch(
         () => null,
       ),
-      AdministrationUtilisateursRLesService.listUsersApiV1UsersGet(undefined, undefined, 100, 0).catch(
-        () => null,
-      ),
+      estSuperAdmin
+        ? AdministrationUtilisateursRLesService.listUsersApiV1UsersGet(undefined, undefined, 100, 0).catch(
+            () => null,
+          )
+        : Promise.resolve(null),
     ]);
     orgInitiale = orgData;
     utilisateursInitiaux = Array.isArray(usersData?.items) ? usersData.items : [];

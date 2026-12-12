@@ -71,7 +71,7 @@ img { max-width: 100%; }
 /* ---------- en-tête ---------- */
 .entete {
   position: sticky; top: 0; z-index: 20;
-  background: rgba(255, 255, 255, 0.96);
+  background: var(--fond);
   border-bottom: 1px solid var(--trait);
 }
 .barre-contact {
@@ -169,9 +169,10 @@ img { max-width: 100%; }
 .liste-montants strong span { color: inherit; }
 
 /* ---------- montants mis en contexte ---------- */
-.liste-montants { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); border-top: 1px solid var(--trait); }
-.liste-montants a { display: block; padding: 24px 20px 24px 0; text-decoration: none; border-bottom: 1px solid var(--trait); }
-.liste-montants strong { display: block; font-size: 2.2rem; color: var(--principal); line-height: 1.1; }
+.liste-montants { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 0 24px; border-top: 1px solid var(--trait); }
+.liste-montants a { display: block; min-width: 0; padding: 24px 0; text-decoration: none; border-bottom: 1px solid var(--trait); }
+.liste-montants strong { display: block; font-size: clamp(1.5rem, 2.4vw, 1.9rem); color: var(--principal); line-height: 1.15; overflow-wrap: break-word; }
+.liste-montants strong .montant-euro { display: block; font-size: 0.55em; font-weight: 500; line-height: 1.35; margin-top: 4px; opacity: 0.8; }
 .liste-montants span { color: var(--gris); }
 .liste-montants a:hover strong { text-decoration: underline; text-underline-offset: 6px; }
 
@@ -190,8 +191,10 @@ img { max-width: 100%; }
 .parallaxe-contenu p { font-size: 1.15rem; }
 
 /* ---------- chiffres ---------- */
-.chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 32px; }
-.chiffre strong { display: block; font-size: clamp(2.4rem, 5vw, 3.6rem); font-weight: 800; line-height: 1; color: var(--or); font-variant-numeric: tabular-nums; }
+.chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 32px 44px; align-items: start; }
+.chiffre { min-width: 0; }
+.chiffre strong { display: block; font-size: clamp(1.65rem, 2.5vw, 2.3rem); font-weight: 800; line-height: 1.12; color: var(--or); font-variant-numeric: tabular-nums; overflow-wrap: break-word; }
+.chiffre strong .montant-euro { display: block; font-size: 0.48em; font-weight: 500; line-height: 1.35; margin-top: 6px; opacity: 0.85; }
 .chiffre span { display: block; margin-top: 8px; }
 
 /* ---------- frise de l'histoire ---------- */
@@ -275,10 +278,12 @@ img { max-width: 100%; }
 .suivi-ligne { display: flex; gap: 10px; align-items: flex-start; }
 .suivi-ligne .champ { flex: 1; margin-bottom: 8px; }
 @media (max-width: 560px) { .suivi-ligne { flex-direction: column; align-items: stretch; } }
-.stats-projet { list-style: none; margin: 28px 0 8px; padding: 22px 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; border-top: 1px solid var(--trait); border-bottom: 1px solid var(--trait); }
-.stats-projet strong { display: block; font-size: clamp(1.6rem, 3.5vw, 2.3rem); font-weight: 800; color: var(--principal); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.stats-projet { list-style: none; margin: 28px 0 8px; padding: 22px 0; display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 20px 32px; align-items: start; border-top: 1px solid var(--trait); border-bottom: 1px solid var(--trait); }
+.stats-projet li { min-width: 0; }
+.stats-projet strong { display: block; font-size: clamp(1.45rem, 2.4vw, 1.95rem); font-weight: 800; color: var(--principal); line-height: 1.15; font-variant-numeric: tabular-nums; overflow-wrap: break-word; }
+.stats-projet strong .montant-euro { display: block; font-size: 0.52em; font-weight: 500; line-height: 1.35; margin-top: 4px; opacity: 0.8; }
 .stats-projet span { color: var(--gris); font-size: 0.95rem; }
-@media (max-width: 560px) { .stats-projet { grid-template-columns: 1fr; } }
+@media (max-width: 680px) { .stats-projet { grid-template-columns: 1fr; } }
 
 /* ---------- formulaire de don ---------- */
 .section-don { padding-left: max(16px, calc((100% - 760px) / 2)); padding-right: max(16px, calc((100% - 760px) / 2)); }
@@ -393,10 +398,10 @@ img { max-width: 100%; }
 .gestion-contenu h2 { font-size: 1.3rem; margin-top: 40px; }
 .gestion-intro { max-width: 46em; color: var(--gris); }
 .gestion .tableau { background: #fff; }
-.indicateurs { list-style: none; padding: 0; margin: 20px 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
-.indicateurs li { padding: 18px; background: #fff; border: 1px solid var(--trait); border-radius: var(--rayon); }
+.indicateurs { list-style: none; padding: 0; margin: 20px 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 14px; }
+.indicateurs li { min-width: 0; padding: 18px; background: #fff; border: 1px solid var(--trait); border-radius: var(--rayon); }
 .indicateurs span { display: block; font-size: 0.85rem; color: var(--gris); }
-.indicateurs strong { display: block; margin-top: 6px; font-size: 1.7rem; font-variant-numeric: tabular-nums; }
+.indicateurs strong { display: block; margin-top: 6px; font-size: clamp(1.3rem, 2vw, 1.55rem); line-height: 1.2; font-variant-numeric: tabular-nums; overflow-wrap: break-word; }
 .liste-actions { padding-left: 1.2em; }
 .liste-actions li { margin-bottom: 6px; }
 .etat { font-size: 0.85rem; font-weight: 700; }
@@ -585,3 +590,37 @@ img { max-width: 100%; }
   .gmail-sidebar.ouvert { transform: translateX(0); }
   .gmail-contenu { margin: 8px; padding: 20px 16px 48px; border-radius: 12px; }
 }
+
+/* ---------- comptes officiels de dépôt (visiteurs) ---------- */
+.comptes-depot-accueil { margin-top: 36px; }
+.comptes-depot-bloc { margin: 24px 0 32px; padding: 24px; background: #fff; border: 1px solid var(--trait); border-radius: var(--rayon); }
+.comptes-depot-entete h3 { margin: 0 0 6px; font-size: 1.2rem; color: var(--vert-nuit); }
+.comptes-depot-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px; margin-top: 16px; }
+.compte-depot-carte { min-width: 0; padding: 16px; border-radius: var(--rayon); border: 1px solid var(--trait); background: var(--fond-teinte); display: flex; flex-direction: column; gap: 8px; }
+.compte-depot-mtn { border-top: 4px solid #f5c000; }
+.compte-depot-orange { border-top: 4px solid #ff6600; }
+.compte-depot-banque { border-top: 4px solid var(--principal); }
+.compte-depot-badge { align-self: flex-start; padding: 2px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; background: var(--vert-clair); color: var(--vert-nuit); }
+.compte-depot-carte h4 { margin: 0; font-size: 1rem; color: var(--encre); }
+.compte-depot-numero { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; background: #fff; border: 1px solid var(--trait); border-radius: 4px; }
+.compte-depot-numero code { font-size: 0.95rem; font-weight: 800; color: var(--vert-nuit); overflow-wrap: anywhere; }
+.compte-depot-copier { flex-shrink: 0; padding: 4px 10px; border-radius: 4px; border: 1px solid var(--principal); background: #fff; color: var(--principal); font: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
+.compte-depot-copier:hover { background: var(--principal); color: #fff; }
+.compte-depot-nom { margin: 0; font-size: 0.92rem; color: var(--encre); }
+.compte-depot-nom span { color: var(--gris); }
+.comptes-depot-note { margin: 14px 0 0; }
+.comptes-depot-actions { margin-top: 18px; }
+
+/* ---------- validation des dons (trésorier) ---------- */
+.validation-entete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.validation-liste { display: grid; gap: 14px; }
+.validation-carte { padding: 16px 18px; border: 1px solid var(--trait); border-left: 4px solid var(--or); border-radius: var(--rayon); background: var(--fond-teinte); display: grid; gap: 12px; }
+.validation-ligne-haut { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.validation-ligne-haut strong { font-size: 1.2rem; color: var(--vert-nuit); font-variant-numeric: tabular-nums; }
+.validation-libelle { margin: 4px 0 2px; font-weight: 600; color: var(--encre); }
+.validation-meta { margin: 0; }
+.validation-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.validation-btn-rejet { color: var(--erreur); border-color: var(--erreur); }
+.validation-btn-rejet:hover { background: rgba(180, 35, 24, 0.08); }
+.validation-rejet-form { display: flex; flex-wrap: wrap; gap: 10px; padding-top: 8px; border-top: 1px solid var(--trait); }
+.validation-rejet-form input { flex: 1; min-width: 220px; padding: 10px 12px; border: 1px solid #64776f; border-radius: 4px; font: inherit; background: #fff; }

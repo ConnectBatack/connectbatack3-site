@@ -4,11 +4,17 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 const ROLES_EQUIPE = [
-  { id: "admin", label: "Administrateur" },
-  { id: "tresorier", label: "Trésorier" },
-  { id: "membre", label: "Membre" },
-  { id: "encadrant", label: "Encadrant (lecture)" },
+  { id: "admin", label: "Super Admin (comptes + site + supervision)" },
+  { id: "membre", label: "Gestionnaire (mise à jour du site et des projets)" },
+  { id: "tresorier", label: "Trésorier (vérification et confirmation des dons)" },
 ];
+
+const LIBELLES_ROLES = {
+  admin: "Super Admin",
+  membre: "Gestionnaire",
+  tresorier: "Trésorier",
+  encadrant: "Encadrant",
+};
 
 function BanniereEtat({ etat }) {
   if (!etat?.texte) return null;
@@ -36,9 +42,10 @@ async function envoyerJson(url, method, payload) {
 export default function ParametresAdmin({ t, lang, session, orgInitiale, utilisateursInitiaux }) {
   const router = useRouter();
   const estAdmin = session.role === "admin";
+  const peutEditerOrg = session.role === "admin" || session.role === "membre";
 
   const [onglet, setOnglet] = useState(
-    !session.mustChangePassword && estAdmin ? "org" : "profil",
+    !session.mustChangePassword && peutEditerOrg ? "org" : "profil",
   );
 
   const [profil, setProfil] = useState({
@@ -60,7 +67,9 @@ export default function ParametresAdmin({ t, lang, session, orgInitiale, utilisa
     bank_name: orgInitiale?.bank_name || "",
     bank_account: orgInitiale?.bank_account || "",
     mobile_money_mtn: orgInitiale?.mobile_money_mtn || "",
+    mobile_money_mtn_name: orgInitiale?.mobile_money_mtn_name || "",
     mobile_money_orange: orgInitiale?.mobile_money_orange || "",
+    mobile_money_orange_name: orgInitiale?.mobile_money_orange_name || "",
     postal_address: orgInitiale?.postal_address || "",
     other_info: orgInitiale?.other_info || "",
   });
@@ -135,7 +144,9 @@ export default function ParametresAdmin({ t, lang, session, orgInitiale, utilisa
         bank_name: maj.bank_name || "",
         bank_account: maj.bank_account || "",
         mobile_money_mtn: maj.mobile_money_mtn || "",
+        mobile_money_mtn_name: maj.mobile_money_mtn_name || "",
         mobile_money_orange: maj.mobile_money_orange || "",
+        mobile_money_orange_name: maj.mobile_money_orange_name || "",
         postal_address: maj.postal_address || "",
         other_info: maj.other_info || "",
       });
@@ -205,7 +216,7 @@ export default function ParametresAdmin({ t, lang, session, orgInitiale, utilisa
 
       {!session.mustChangePassword && (
         <div className="admin-onglets-nav" role="tablist">
-          {estAdmin && (
+          {peutEditerOrg && (
             <button
               type="button"
               className={`bouton ${onglet === "org" ? "bouton-principal" : "bouton-contour"}`}
@@ -325,7 +336,7 @@ export default function ParametresAdmin({ t, lang, session, orgInitiale, utilisa
         </>
       )}
 
-      {estAdmin && !session.mustChangePassword && onglet === "org" && (
+      {peutEditerOrg && !session.mustChangePassword && onglet === "org" && (
         <form className="gestion-carte" onSubmit={enregistrerOrganisation}>
           <h2>{t.orgTitre}</h2>
           <p className="aide">{t.orgAide}</p>
@@ -397,8 +408,18 @@ export default function ParametresAdmin({ t, lang, session, orgInitiale, utilisa
               <input
                 required
                 maxLength={64}
+                placeholder="+237 6XX XXX XXX"
                 value={org.mobile_money_mtn}
                 onChange={(e) => setOrg((o) => ({ ...o, mobile_money_mtn: e.target.value }))}
+              />
+            </label>
+            <label className="champ">
+              {t.mtnMomoNom || "Nom associé (MTN MoMo)"}
+              <input
+                maxLength={160}
+                placeholder="Ex : Nom du titulaire MTN MoMo"
+                value={org.mobile_money_mtn_name}
+                onChange={(e) => setOrg((o) => ({ ...o, mobile_money_mtn_name: e.target.value }))}
               />
             </label>
             <label className="champ">
@@ -406,8 +427,18 @@ export default function ParametresAdmin({ t, lang, session, orgInitiale, utilisa
               <input
                 required
                 maxLength={64}
+                placeholder="+237 6XX XXX XXX"
                 value={org.mobile_money_orange}
                 onChange={(e) => setOrg((o) => ({ ...o, mobile_money_orange: e.target.value }))}
+              />
+            </label>
+            <label className="champ">
+              {t.orangeMoneyNom || "Nom associé (Orange Money)"}
+              <input
+                maxLength={160}
+                placeholder="Ex : Nom du titulaire Orange Money"
+                value={org.mobile_money_orange_name}
+                onChange={(e) => setOrg((o) => ({ ...o, mobile_money_orange_name: e.target.value }))}
               />
             </label>
             <label className="champ champ-large">
@@ -428,8 +459,20 @@ export default function ParametresAdmin({ t, lang, session, orgInitiale, utilisa
               <div><dt>{t.orgEmail}</dt><dd>{org.covideba_email}</dd></div>
               <div><dt>{t.banqueTitulaire}</dt><dd>{org.bank_holder} ({org.bank_name})</dd></div>
               <div><dt>{t.banqueCompte}</dt><dd><code>{org.bank_account}</code></dd></div>
-              <div><dt>{t.mtnMomo}</dt><dd><code>{org.mobile_money_mtn}</code></dd></div>
-              <div><dt>{t.orangeMoney}</dt><dd><code>{org.mobile_money_orange}</code></dd></div>
+              <div>
+                <dt>{t.mtnMomo}</dt>
+                <dd>
+                  <code>{org.mobile_money_mtn}</code>
+                  {org.mobile_money_mtn_name ? ` — ${org.mobile_money_mtn_name}` : ""}
+                </dd>
+              </div>
+              <div>
+                <dt>{t.orangeMoney}</dt>
+                <dd>
+                  <code>{org.mobile_money_orange}</code>
+                  {org.mobile_money_orange_name ? ` — ${org.mobile_money_orange_name}` : ""}
+                </dd>
+              </div>
             </dl>
           </div>
 
@@ -453,7 +496,7 @@ export default function ParametresAdmin({ t, lang, session, orgInitiale, utilisa
               <div key={u.id} className="admin-membre-carte">
                 <div className="admin-membre-entete">
                   <strong>{u.full_name}</strong>
-                  <span className="admin-badge">{u.role}</span>
+                  <span className="admin-badge">{LIBELLES_ROLES[u.role] || u.role}</span>
                 </div>
                 <label className="champ">
                   {t.nomComplet}
