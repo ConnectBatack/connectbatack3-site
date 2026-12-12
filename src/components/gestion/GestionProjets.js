@@ -4,12 +4,7 @@ import Image from "next/image";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-const LANGUES = [
-  { id: "fr", label: "Français" },
-  { id: "en", label: "English" },
-  { id: "es", label: "Español" },
-  { id: "nl", label: "Nederlands" },
-];
+const LANGUES_SUPPORTEES = ["fr", "en", "es", "nl"];
 
 const CATEGORIES_SUGGEREES = {
   fr: ["Santé", "Énergie", "Éducation", "Eau", "Économie", "Infrastructure"],
@@ -41,10 +36,14 @@ function srcPhotoProjet(photoSlug, photoId) {
   return "/images/batack-paysage.jpg";
 }
 
-function etatInitialProjet(p) {
+function lireTexte(dictionnaire, langue) {
+  if (!dictionnaire || typeof dictionnaire !== "object") return "";
+  return dictionnaire[langue] || dictionnaire.fr || dictionnaire.en || Object.values(dictionnaire)[0] || "";
+}
+
+function etatInitialProjet(p, langue) {
   if (!p) {
     return {
-      slug: "",
       target_fcfa: "1000000",
       target_amount_eur: "1524.49",
       display_order: 10,
@@ -52,15 +51,14 @@ function etatInitialProjet(p) {
       is_featured_need: false,
       photo_slug: "batack-paysage",
       photo_id: "",
-      category: { fr: "", en: "", es: "", nl: "" },
-      title: { fr: "", en: "", es: "", nl: "" },
-      tagline: { fr: "", en: "", es: "", nl: "" },
-      description: { fr: "", en: "", es: "", nl: "" },
+      category: "",
+      title: "",
+      tagline: "",
+      description: "",
     };
   }
   const eur = Number(p.target_amount_eur || 0);
   return {
-    slug: p.slug,
     target_fcfa: String(Math.round(eur * PARITE_FCFA)),
     target_amount_eur: String(p.target_amount_eur || "0.00"),
     display_order: Number(p.display_order || 0),
@@ -68,10 +66,10 @@ function etatInitialProjet(p) {
     is_featured_need: Boolean(p.is_featured_need),
     photo_slug: p.photo_slug || "",
     photo_id: p.photo_id || "",
-    category: { fr: "", en: "", es: "", nl: "", ...(p.category || {}) },
-    title: { fr: "", en: "", es: "", nl: "", ...(p.title || {}) },
-    tagline: { fr: "", en: "", es: "", nl: "", ...(p.tagline || {}) },
-    description: { fr: "", en: "", es: "", nl: "", ...(p.description || {}) },
+    category: lireTexte(p.category, langue),
+    title: lireTexte(p.title, langue),
+    tagline: lireTexte(p.tagline, langue),
+    description: lireTexte(p.description, langue),
   };
 }
 
@@ -85,21 +83,17 @@ export default function GestionProjets({
   estAdmin,
 }) {
   const router = useRouter();
-  const langueDefaut = LANGUES.some((l) => l.id === lang) ? lang : "fr";
+  const langueSource = LANGUES_SUPPORTEES.includes(lang) ? lang : "fr";
 
   const [projets, setProjets] = useState(projetsInitiaux || []);
   const [medias, setMedias] = useState(mediasInitiaux || []);
   const premierSlug = nouveauInitial && peutModifier ? "__nouveau__" : projetsInitiaux?.[0]?.slug || "__nouveau__";
   const [selectionSlug, setSelectionSlug] = useState(premierSlug);
   const [form, setForm] = useState(() =>
-    etatInitialProjet(premierSlug === "__nouveau__" ? null : projetsInitiaux?.[0] || null),
+    etatInitialProjet(premierSlug === "__nouveau__" ? null : projetsInitiaux?.[0] || null, langueSource),
   );
-  const [langueSource, setLangueSource] = useState(langueDefaut);
-  const [langueApercu, setLangueApercu] = useState("en");
-  const [traductionManuelle, setTraductionManuelle] = useState(false);
   const [etat, setEtat] = useState(null);
   const [envoi, setEnvoi] = useState(false);
-  const [tradEnCours, setTradEnCours] = useState(false);
 
   const enCreation = selectionSlug === "__nouveau__";
   const projetCourant = projets.find((p) => p.slug === selectionSlug) || null;
@@ -108,28 +102,16 @@ export default function GestionProjets({
   function choisirProjet(slug) {
     setSelectionSlug(slug);
     setEtat(null);
-    setTraductionManuelle(false);
     if (slug === "__nouveau__") {
-      setForm(etatInitialProjet(null));
+      setForm(etatInitialProjet(null, langueSource));
       return;
     }
     const trouve = projets.find((p) => p.slug === slug);
-    setForm(etatInitialProjet(trouve || null));
+    setForm(etatInitialProjet(trouve || null, langueSource));
   }
 
-  function majTexteSource(champ, valeur) {
-    setForm((f) => ({
-      ...f,
-      [champ]: { ...f[champ], [langueSource]: valeur },
-    }));
-  }
-
-  function majTexteApercu(champ, valeur) {
-    setTraductionManuelle(true);
-    setForm((f) => ({
-      ...f,
-      [champ]: { ...f[champ], [langueApercu]: valeur },
-    }));
+  function majChamp(champ, valeur) {
+    setForm((f) => ({ ...f, [champ]: valeur }));
   }
 
   function majMontantFcfa(valeur) {
@@ -149,7 +131,7 @@ export default function GestionProjets({
     setEtat(null);
     const body = new FormData();
     body.append("file", file);
-    if (form.slug) body.append("slug", `${form.slug}-${Date.now()}`);
+    if (!enCreation && selectionSlug) body.append("slug", `${selectionSlug}-${Date.now()}`);
     try {
       const res = await fetch("/api/admin/media", { method: "POST", body });
       const data = await res.json().catch(() => ({}));
@@ -162,61 +144,20 @@ export default function GestionProjets({
     }
   }
 
-  async function previsualiserTraductions() {
-    setEtat(null);
-    setTradEnCours(true);
-    try {
-      const res = await fetch("/api/admin/projects/translate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          source_language: langueSource,
-          category: form.category[langueSource] || "",
-          title: form.title[langueSource] || "",
-          tagline: form.tagline[langueSource] || "",
-          description: form.description[langueSource] || "",
-        }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.detail || "Erreur de traduction.");
-      setForm((f) => ({
-        ...f,
-        category: { ...f.category, ...data.category },
-        title: { ...f.title, ...data.title },
-        tagline: { ...f.tagline, ...data.tagline },
-        description: { ...f.description, ...data.description },
-      }));
-      setTraductionManuelle(true);
-      setEtat({ type: "ok", texte: t.traductionOk });
-    } catch (err) {
-      setEtat({ type: "erreur", texte: err.message });
-    } finally {
-      setTradEnCours(false);
-    }
-  }
-
   async function enregistrer(e) {
     e.preventDefault();
     setEtat(null);
     setEnvoi(true);
 
-    const autoTranslate = !traductionManuelle;
+    // Saisie dans une seule langue : le backend traduit automatiquement en FR, EN, ES et NL via Google Translate.
     const payload = {
       source_language: langueSource,
-      auto_translate: autoTranslate,
+      auto_translate: true,
       overwrite_translations: true,
-      category: autoTranslate
-        ? { [langueSource]: form.category[langueSource] || "" }
-        : form.category,
-      title: autoTranslate
-        ? { [langueSource]: form.title[langueSource] || "" }
-        : form.title,
-      tagline: autoTranslate
-        ? { [langueSource]: form.tagline[langueSource] || "" }
-        : form.tagline,
-      description: autoTranslate
-        ? { [langueSource]: form.description[langueSource] || "" }
-        : form.description,
+      category: { [langueSource]: form.category.trim() },
+      title: { [langueSource]: form.title.trim() },
+      tagline: { [langueSource]: form.tagline.trim() },
+      description: { [langueSource]: form.description.trim() },
       target_amount_eur: form.target_amount_eur || "0.00",
       display_order: Number(form.display_order || 0),
       status: form.status,
@@ -230,12 +171,11 @@ export default function GestionProjets({
         ? "/api/admin/projects"
         : `/api/admin/projects/${encodeURIComponent(selectionSlug)}`;
       const method = enCreation ? "POST" : "PATCH";
-      const corps = enCreation && form.slug.trim() ? { slug: form.slug.trim().toLowerCase(), ...payload } : payload;
 
       const res = await fetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(corps),
+        body: JSON.stringify(payload),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.detail || "Erreur lors de l'enregistrement.");
@@ -243,14 +183,13 @@ export default function GestionProjets({
       if (enCreation) {
         setProjets((liste) => [...liste, data]);
         setSelectionSlug(data.slug);
-        setForm(etatInitialProjet(data));
+        setForm(etatInitialProjet(data, langueSource));
         setEtat({ type: "ok", texte: t.creeOk });
       } else {
         setProjets((liste) => liste.map((p) => (p.slug === data.slug ? data : p)));
-        setForm(etatInitialProjet(data));
+        setForm(etatInitialProjet(data, langueSource));
         setEtat({ type: "ok", texte: t.enregistreOk });
       }
-      setTraductionManuelle(false);
       router.refresh();
     } catch (err) {
       setEtat({ type: "erreur", texte: err.message });
@@ -273,7 +212,7 @@ export default function GestionProjets({
       setProjets(restants);
       const suivant = restants[0] || null;
       setSelectionSlug(suivant ? suivant.slug : "__nouveau__");
-      setForm(etatInitialProjet(suivant));
+      setForm(etatInitialProjet(suivant, langueSource));
       setEtat({ type: "ok", texte: t.supprimeOk });
       router.refresh();
     } catch (err) {
@@ -321,7 +260,7 @@ export default function GestionProjets({
             >
               <Image src={src} alt="" width={56} height={56} unoptimized={src.startsWith("/api/")} />
               <span>
-                <strong>{p.title?.[langueSource] || p.title?.fr || p.title?.en || p.slug}</strong>
+                <strong>{lireTexte(p.title, langueSource) || p.slug}</strong>
                 <small>{objFcfa.toLocaleString("fr-FR")} FCFA</small>
               </span>
             </button>
@@ -352,37 +291,22 @@ export default function GestionProjets({
           <h2>{t.etape1}</h2>
         </div>
 
-        <div className="admin-info-traduction">{t.infoTraductionAuto}</div>
+        <div className="admin-info-traduction">
+          {langueSource === "en"
+            ? "Write in a single language: Google Translate automatically translates your project into French, English, Spanish and Dutch when you save."
+            : "Écrivez dans une seule langue : Google Translate traduit automatiquement votre projet en français, anglais, espagnol et néerlandais à l'enregistrement."}
+        </div>
 
         <div className="gestion-grille-form">
-          <label className="champ">
-            {t.langueRedaction}
-            <select
-              disabled={!peutModifier}
-              value={langueSource}
-              onChange={(e) => {
-                const nv = e.target.value;
-                setLangueSource(nv);
-                setLangueApercu(nv === "fr" ? "en" : "fr");
-              }}
-            >
-              {LANGUES.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.label}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className="champ">
+          <label className="champ champ-large">
             {t.titreProjet}
             <input
               required
               disabled={!peutModifier}
               maxLength={200}
               placeholder="Ex : Forage d'eau potable à Batack"
-              value={form.title[langueSource] || ""}
-              onChange={(e) => majTexteSource("title", e.target.value)}
+              value={form.title}
+              onChange={(e) => majChamp("title", e.target.value)}
             />
           </label>
 
@@ -392,8 +316,9 @@ export default function GestionProjets({
               <input
                 disabled={!peutModifier}
                 maxLength={120}
-                value={form.category[langueSource] || ""}
-                onChange={(e) => majTexteSource("category", e.target.value)}
+                placeholder="Ex : Santé, Eau, Éducation..."
+                value={form.category}
+                onChange={(e) => majChamp("category", e.target.value)}
               />
             </label>
             {peutModifier && (
@@ -402,8 +327,8 @@ export default function GestionProjets({
                   <button
                     key={cat}
                     type="button"
-                    className={`admin-pilule ${form.category[langueSource] === cat ? "actif" : ""}`}
-                    onClick={() => majTexteSource("category", cat)}
+                    className={`admin-pilule ${form.category === cat ? "actif" : ""}`}
+                    onClick={() => majChamp("category", cat)}
                   >
                     {cat}
                   </button>
@@ -418,8 +343,8 @@ export default function GestionProjets({
               disabled={!peutModifier}
               maxLength={300}
               placeholder="Ex : Apporter de l'eau potable près de chaque famille"
-              value={form.tagline[langueSource] || ""}
-              onChange={(e) => majTexteSource("tagline", e.target.value)}
+              value={form.tagline}
+              onChange={(e) => majChamp("tagline", e.target.value)}
             />
           </label>
 
@@ -430,8 +355,8 @@ export default function GestionProjets({
               disabled={!peutModifier}
               maxLength={4000}
               placeholder="Décrivez simplement la situation actuelle et à quoi serviront les dons."
-              value={form.description[langueSource] || ""}
-              onChange={(e) => majTexteSource("description", e.target.value)}
+              value={form.description}
+              onChange={(e) => majChamp("description", e.target.value)}
             />
           </label>
         </div>
@@ -549,82 +474,6 @@ export default function GestionProjets({
             {t.besoinAvant}
           </label>
         </div>
-
-        <details className="admin-details-trad">
-          <summary>{t.voirTraductions}</summary>
-          <div style={{ display: "grid", gap: "12px", marginTop: "12px" }}>
-            {peutModifier && (
-              <div className="gestion-actions-carte">
-                <button
-                  type="button"
-                  className="bouton bouton-contour"
-                  disabled={tradEnCours}
-                  onClick={previsualiserTraductions}
-                >
-                  {tradEnCours ? t.traductionEnCours : t.traduireApercu}
-                </button>
-              </div>
-            )}
-            <div className="gestion-onglets">
-              {LANGUES.map((l) => (
-                <button
-                  key={l.id}
-                  type="button"
-                  className={`bouton ${langueApercu === l.id ? "bouton-principal" : "bouton-contour"}`}
-                  onClick={() => setLangueApercu(l.id)}
-                >
-                  {l.label}
-                </button>
-              ))}
-            </div>
-            <div className="gestion-grille-form">
-              <label className="champ">
-                {t.categorie} ({langueApercu.toUpperCase()})
-                <input
-                  disabled={!peutModifier}
-                  value={form.category[langueApercu] || ""}
-                  onChange={(e) => majTexteApercu("category", e.target.value)}
-                />
-              </label>
-              <label className="champ">
-                {t.titreProjet} ({langueApercu.toUpperCase()})
-                <input
-                  disabled={!peutModifier}
-                  value={form.title[langueApercu] || ""}
-                  onChange={(e) => majTexteApercu("title", e.target.value)}
-                />
-              </label>
-              <label className="champ champ-large">
-                {t.accroche} ({langueApercu.toUpperCase()})
-                <input
-                  disabled={!peutModifier}
-                  value={form.tagline[langueApercu] || ""}
-                  onChange={(e) => majTexteApercu("tagline", e.target.value)}
-                />
-              </label>
-              <label className="champ champ-large">
-                {t.description} ({langueApercu.toUpperCase()})
-                <textarea
-                  rows={3}
-                  disabled={!peutModifier}
-                  value={form.description[langueApercu] || ""}
-                  onChange={(e) => majTexteApercu("description", e.target.value)}
-                />
-              </label>
-              {enCreation && (
-                <label className="champ champ-large">
-                  {t.slug}
-                  <input
-                    pattern="[a-z0-9-]{2,64}"
-                    placeholder="Laissez vide pour génération automatique"
-                    value={form.slug}
-                    onChange={(e) => setForm((f) => ({ ...f, slug: e.target.value }))}
-                  />
-                </label>
-              )}
-            </div>
-          </div>
-        </details>
 
         {etat?.texte && (
           <p

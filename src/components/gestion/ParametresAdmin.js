@@ -4,9 +4,21 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 const ROLES_EQUIPE = [
-  { id: "admin", label: "Super Admin (comptes + site + supervision)" },
-  { id: "membre", label: "Gestionnaire (mise à jour du site et des projets)" },
-  { id: "tresorier", label: "Trésorier (vérification et confirmation des dons)" },
+  {
+    id: "admin",
+    label: "Super Admin",
+    aide: "Crée les comptes de l'équipe, modifie le site et les projets, et supervise les dons.",
+  },
+  {
+    id: "membre",
+    label: "Gestionnaire",
+    aide: "Met à jour les projets, les photos et les numéros de dépôt du site.",
+  },
+  {
+    id: "tresorier",
+    label: "Trésorier",
+    aide: "Vérifie les preuves de dépôt et confirme ou rejette les dons.",
+  },
 ];
 
 const LIBELLES_ROLES = {
@@ -15,6 +27,10 @@ const LIBELLES_ROLES = {
   tresorier: "Trésorier",
   encadrant: "Encadrant",
 };
+
+function aideRole(roleId) {
+  return ROLES_EQUIPE.find((r) => r.id === roleId)?.aide || "";
+}
 
 function BanniereEtat({ etat }) {
   if (!etat?.texte) return null;
@@ -347,8 +363,8 @@ export default function ParametresAdmin({ t, lang, session, orgInitiale, utilisa
               {t.orgEmail}
               <input
                 type="email"
-                required
                 maxLength={254}
+                placeholder="contact@covideba.org"
                 value={org.covideba_email}
                 onChange={(e) => setOrg((o) => ({ ...o, covideba_email: e.target.value }))}
               />
@@ -357,8 +373,8 @@ export default function ParametresAdmin({ t, lang, session, orgInitiale, utilisa
               {t.orgTel}
               <input
                 type="tel"
-                required
                 maxLength={64}
+                placeholder="+237 6XX XXX XXX"
                 value={org.covideba_phone}
                 onChange={(e) => setOrg((o) => ({ ...o, covideba_phone: e.target.value }))}
               />
@@ -379,8 +395,8 @@ export default function ParametresAdmin({ t, lang, session, orgInitiale, utilisa
             <label className="champ">
               {t.banqueTitulaire}
               <input
-                required
                 maxLength={160}
+                placeholder="Ex : COVIDEBA Batack"
                 value={org.bank_holder}
                 onChange={(e) => setOrg((o) => ({ ...o, bank_holder: e.target.value }))}
               />
@@ -388,8 +404,8 @@ export default function ParametresAdmin({ t, lang, session, orgInitiale, utilisa
             <label className="champ">
               {t.banqueNom}
               <input
-                required
                 maxLength={160}
+                placeholder="Ex : Afriland First Bank"
                 value={org.bank_name}
                 onChange={(e) => setOrg((o) => ({ ...o, bank_name: e.target.value }))}
               />
@@ -397,8 +413,8 @@ export default function ParametresAdmin({ t, lang, session, orgInitiale, utilisa
             <label className="champ champ-large">
               {t.banqueCompte}
               <input
-                required
                 maxLength={120}
+                placeholder="Numéro de compte / IBAN"
                 value={org.bank_account}
                 onChange={(e) => setOrg((o) => ({ ...o, bank_account: e.target.value }))}
               />
@@ -406,7 +422,6 @@ export default function ParametresAdmin({ t, lang, session, orgInitiale, utilisa
             <label className="champ">
               {t.mtnMomo}
               <input
-                required
                 maxLength={64}
                 placeholder="+237 6XX XXX XXX"
                 value={org.mobile_money_mtn}
@@ -425,7 +440,6 @@ export default function ParametresAdmin({ t, lang, session, orgInitiale, utilisa
             <label className="champ">
               {t.orangeMoney}
               <input
-                required
                 maxLength={64}
                 placeholder="+237 6XX XXX XXX"
                 value={org.mobile_money_orange}
@@ -455,24 +469,36 @@ export default function ParametresAdmin({ t, lang, session, orgInitiale, utilisa
           <div className="comptes-covideba">
             <h3>{t.apercuDonateurs}</h3>
             <dl>
-              <div><dt>{t.orgTel}</dt><dd>{org.covideba_phone}</dd></div>
-              <div><dt>{t.orgEmail}</dt><dd>{org.covideba_email}</dd></div>
-              <div><dt>{t.banqueTitulaire}</dt><dd>{org.bank_holder} ({org.bank_name})</dd></div>
-              <div><dt>{t.banqueCompte}</dt><dd><code>{org.bank_account}</code></dd></div>
-              <div>
-                <dt>{t.mtnMomo}</dt>
-                <dd>
-                  <code>{org.mobile_money_mtn}</code>
-                  {org.mobile_money_mtn_name ? ` — ${org.mobile_money_mtn_name}` : ""}
-                </dd>
-              </div>
-              <div>
-                <dt>{t.orangeMoney}</dt>
-                <dd>
-                  <code>{org.mobile_money_orange}</code>
-                  {org.mobile_money_orange_name ? ` — ${org.mobile_money_orange_name}` : ""}
-                </dd>
-              </div>
+              {org.covideba_phone && <div><dt>{t.orgTel}</dt><dd>{org.covideba_phone}</dd></div>}
+              {org.covideba_email && <div><dt>{t.orgEmail}</dt><dd>{org.covideba_email}</dd></div>}
+              {(org.bank_holder || org.bank_name) && (
+                <div>
+                  <dt>{t.banqueTitulaire}</dt>
+                  <dd>
+                    {org.bank_holder}
+                    {org.bank_name ? ` (${org.bank_name})` : ""}
+                  </dd>
+                </div>
+              )}
+              {org.bank_account && <div><dt>{t.banqueCompte}</dt><dd><code>{org.bank_account}</code></dd></div>}
+              {org.mobile_money_mtn && (
+                <div>
+                  <dt>{t.mtnMomo}</dt>
+                  <dd>
+                    <code>{org.mobile_money_mtn}</code>
+                    {org.mobile_money_mtn_name ? ` — ${org.mobile_money_mtn_name}` : ""}
+                  </dd>
+                </div>
+              )}
+              {org.mobile_money_orange && (
+                <div>
+                  <dt>{t.orangeMoney}</dt>
+                  <dd>
+                    <code>{org.mobile_money_orange}</code>
+                    {org.mobile_money_orange_name ? ` — ${org.mobile_money_orange_name}` : ""}
+                  </dd>
+                </div>
+              )}
             </dl>
           </div>
 
@@ -489,6 +515,16 @@ export default function ParametresAdmin({ t, lang, session, orgInitiale, utilisa
         <section className="gestion-carte">
           <h2>{t.equipeTitre}</h2>
           <p className="aide">{t.equipeIntro}</p>
+
+          <div className="admin-roles-guide">
+            {ROLES_EQUIPE.map((r) => (
+              <div key={r.id} className="admin-role-resume">
+                <span className={`admin-badge admin-badge-${r.id}`}>{r.label}</span>
+                <p>{r.aide}</p>
+              </div>
+            ))}
+          </div>
+
           <BanniereEtat etat={etatUsers} />
 
           <div className="admin-membres-grille">
@@ -496,7 +532,9 @@ export default function ParametresAdmin({ t, lang, session, orgInitiale, utilisa
               <div key={u.id} className="admin-membre-carte">
                 <div className="admin-membre-entete">
                   <strong>{u.full_name}</strong>
-                  <span className="admin-badge">{LIBELLES_ROLES[u.role] || u.role}</span>
+                  <span className={`admin-badge admin-badge-${u.role}`}>
+                    {LIBELLES_ROLES[u.role] || u.role}
+                  </span>
                 </div>
                 <label className="champ">
                   {t.nomComplet}
@@ -517,6 +555,7 @@ export default function ParametresAdmin({ t, lang, session, orgInitiale, utilisa
                   {t.telephone}
                   <input
                     type="tel"
+                    placeholder="+237 6XX XXX XXX"
                     value={u.phone || ""}
                     onChange={(e) => majChampUtilisateur(u.id, "phone", e.target.value)}
                   />
@@ -534,6 +573,7 @@ export default function ParametresAdmin({ t, lang, session, orgInitiale, utilisa
                       </option>
                     ))}
                   </select>
+                  <small className="aide">{aideRole(u.role)}</small>
                 </label>
                 <label className="case">
                   <input
@@ -555,63 +595,70 @@ export default function ParametresAdmin({ t, lang, session, orgInitiale, utilisa
             ))}
           </div>
 
-          <h3>{t.nouveauMembreTitre}</h3>
-          <form className="gestion-grille-form" onSubmit={creerUtilisateur}>
-            <label className="champ">
-              {t.nomComplet}
-              <input
-                required
-                minLength={2}
-                value={nouveau.full_name}
-                onChange={(e) => setNouveau((n) => ({ ...n, full_name: e.target.value }))}
-              />
-            </label>
-            <label className="champ">
-              {t.email}
-              <input
-                type="email"
-                required
-                value={nouveau.email}
-                onChange={(e) => setNouveau((n) => ({ ...n, email: e.target.value }))}
-              />
-            </label>
-            <label className="champ">
-              {t.telephone}
-              <input
-                type="tel"
-                value={nouveau.phone}
-                onChange={(e) => setNouveau((n) => ({ ...n, phone: e.target.value }))}
-              />
-            </label>
-            <label className="champ">
-              {t.role}
-              <select
-                value={nouveau.role}
-                onChange={(e) => setNouveau((n) => ({ ...n, role: e.target.value }))}
-              >
-                {ROLES_EQUIPE.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="champ champ-large">
-              {t.motDePasseTemporaire}
-              <input
-                type="password"
-                required
-                minLength={12}
-                value={nouveau.password}
-                onChange={(e) => setNouveau((n) => ({ ...n, password: e.target.value }))}
-              />
-            </label>
-            <div className="gestion-actions-carte champ-large">
-              <button type="submit" className="bouton bouton-principal">
-                {t.ajouterMembre}
-              </button>
-            </div>
-          </form>
+          <div className="admin-sous-section">
+            <h3>{t.nouveauMembreTitre}</h3>
+            <form className="gestion-grille-form" onSubmit={creerUtilisateur}>
+              <label className="champ">
+                {t.nomComplet}
+                <input
+                  required
+                  minLength={2}
+                  placeholder="Ex : Jean-Paul Kamga"
+                  value={nouveau.full_name}
+                  onChange={(e) => setNouveau((n) => ({ ...n, full_name: e.target.value }))}
+                />
+              </label>
+              <label className="champ">
+                {t.email}
+                <input
+                  type="email"
+                  required
+                  placeholder="nom@covideba.org"
+                  value={nouveau.email}
+                  onChange={(e) => setNouveau((n) => ({ ...n, email: e.target.value }))}
+                />
+              </label>
+              <label className="champ">
+                {t.telephone}
+                <input
+                  type="tel"
+                  placeholder="+237 6XX XXX XXX"
+                  value={nouveau.phone}
+                  onChange={(e) => setNouveau((n) => ({ ...n, phone: e.target.value }))}
+                />
+              </label>
+              <label className="champ">
+                {t.role}
+                <select
+                  value={nouveau.role}
+                  onChange={(e) => setNouveau((n) => ({ ...n, role: e.target.value }))}
+                >
+                  {ROLES_EQUIPE.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.label}
+                    </option>
+                  ))}
+                </select>
+                <small className="aide">{aideRole(nouveau.role)}</small>
+              </label>
+              <label className="champ champ-large">
+                {t.motDePasseTemporaire}
+                <input
+                  type="password"
+                  required
+                  minLength={12}
+                  placeholder="Minimum 12 caractères (à changer à la 1re connexion)"
+                  value={nouveau.password}
+                  onChange={(e) => setNouveau((n) => ({ ...n, password: e.target.value }))}
+                />
+              </label>
+              <div className="gestion-actions-carte champ-large">
+                <button type="submit" className="bouton bouton-principal">
+                  {t.ajouterMembre}
+                </button>
+              </div>
+            </form>
+          </div>
         </section>
       )}
     </div>
