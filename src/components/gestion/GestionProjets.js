@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 const LANGUES_SUPPORTEES = ["fr", "en", "es", "nl"];
@@ -95,14 +95,102 @@ export default function GestionProjets({
   const [etat, setEtat] = useState(null);
   const [envoi, setEnvoi] = useState(false);
 
+  // Nouvelles du terrain (journal d'avancement avec photos)
+  const [nouvelles, setNouvelles] = useState([]);
+  const [nouvelleForm, setNouvelleForm] = useState({ title: "", body: "" });
+  const [nouvellePhoto, setNouvellePhoto] = useState(null);
+  const [envoiNouvelle, setEnvoiNouvelle] = useState(false);
+  const [etatNouvelle, setEtatNouvelle] = useState(null);
+
   const enCreation = selectionSlug === "__nouveau__";
   const projetCourant = projets.find((p) => p.slug === selectionSlug) || null;
   const collecteFcfa = Math.round(Number(projetCourant?.collected_amount_eur || 0) * PARITE_FCFA);
 
+  useEffect(() => {
+    if (!selectionSlug || selectionSlug === "__nouveau__") {
+      return;
+    }
+    let actif = true;
+    fetch(`/api/admin/projects/${encodeURIComponent(selectionSlug)}/updates`)
+      .then((r) => (r.ok ? r.json() : []))
+      .then((data) => {
+        if (actif && Array.isArray(data)) setNouvelles(data);
+      })
+      .catch(() => {
+        if (actif) setNouvelles([]);
+      });
+    return () => {
+      actif = false;
+    };
+  }, [selectionSlug]);
+
+  async function publierNouvelle(ev) {
+    ev.preventDefault();
+    if (enCreation) return;
+    setEtatNouvelle(null);
+    setEnvoiNouvelle(true);
+    try {
+      let photo_id = null;
+      if (nouvellePhoto) {
+        const fd = new FormData();
+        fd.append("file", nouvellePhoto);
+        fd.append("category", "photo");
+        const up = await fetch("/api/admin/media", { method: "POST", body: fd });
+        const upData = await up.json().catch(() => ({}));
+        if (!up.ok) throw new Error(upData.detail || "Échec de l'envoi de la photo.");
+        photo_id = upData.id;
+      }
+      const res = await fetch(`/api/admin/projects/${encodeURIComponent(selectionSlug)}/updates`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: nouvelleForm.title.trim(),
+          body: nouvelleForm.body.trim(),
+          photo_id,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || "Publication impossible.");
+      setNouvelles((liste) => [data, ...liste]);
+      setNouvelleForm({ title: "", body: "" });
+      setNouvellePhoto(null);
+      setEtatNouvelle({
+        type: "ok",
+        texte:
+          langueSource === "en"
+            ? "Progress update published on the project page."
+            : "Nouvelle du terrain publiée sur la page du projet.",
+      });
+      router.refresh();
+    } catch (err) {
+      setEtatNouvelle({ type: "erreur", texte: err.message });
+    } finally {
+      setEnvoiNouvelle(false);
+    }
+  }
+
+  async function supprimerNouvelle(id) {
+    if (enCreation) return;
+    setEtatNouvelle(null);
+    try {
+      const res = await fetch(
+        `/api/admin/projects/${encodeURIComponent(selectionSlug)}/updates/${encodeURIComponent(id)}`,
+        { method: "DELETE" },
+      );
+      if (!res.ok) throw new Error("Suppression impossible.");
+      setNouvelles((liste) => liste.filter((n) => n.id !== id));
+      router.refresh();
+    } catch (err) {
+      setEtatNouvelle({ type: "erreur", texte: err.message });
+    }
+  }
+
   function choisirProjet(slug) {
     setSelectionSlug(slug);
     setEtat(null);
+    setEtatNouvelle(null);
     if (slug === "__nouveau__") {
+      setNouvelles([]);
       setForm(etatInitialProjet(null, langueSource));
       return;
     }
@@ -502,6 +590,117 @@ export default function GestionProjets({
           </div>
         )}
       </form>
+
+      {!enCreation && (
+        <section className="gestion-carte">
+          <h2>
+            {langueSource === "en"
+              ? "Field progress updates (photos & news)"
+              : "Nouvelles du terrain (photos d'avancement)"}
+          </h2>
+          <p className="aide" style={{ margin: 0 }}>
+            {langueSource === "en"
+              ? "Share dated progress updates and photos so donors can see the concrete work done in Batack."
+              : "Publiez des nouvelles datées avec photo (ex : livraison du ciment, pose des panneaux) visibles directement sur la fiche du projet."}
+          </p>
+
+          {peutModifier && (
+            <form className="gestion-grille-form" onSubmit={publierNouvelle}>
+              <label className="champ champ-large">
+                {langueSource === "en" ? "Update title" : "Titre de la nouvelle"}
+                <input
+                  required
+                  minLength={2}
+                  maxLength={200}
+                  placeholder="Ex : Livraison des matériaux sur le chantier"
+                  value={nouvelleForm.title}
+                  onChange={(e) => setNouvelleForm((n) => ({ ...n, title: e.target.value }))}
+                />
+              </label>
+              <label className="champ champ-large">
+                {langueSource === "en" ? "Details" : "Détails de l'avancement"}
+                <textarea
+                  rows={3}
+                  maxLength={4000}
+                  placeholder="Expliquez brièvement ce qui a été réalisé cette semaine..."
+                  value={nouvelleForm.body}
+                  onChange={(e) => setNouvelleForm((n) => ({ ...n, body: e.target.value }))}
+                />
+              </label>
+              <label className="champ champ-large">
+                {langueSource === "en" ? "Field photo (optional)" : "Photo du terrain (facultatif)"}
+                <input
+                  type="file"
+                  accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                  onChange={(e) => setNouvellePhoto(e.target.files?.[0] ?? null)}
+                />
+              </label>
+              {etatNouvelle?.texte && (
+                <p
+                  className={`champ-large ${etatNouvelle.type === "erreur" ? "message message-erreur" : "message message-info"}`}
+                  role={etatNouvelle.type === "erreur" ? "alert" : "status"}
+                >
+                  {etatNouvelle.texte}
+                </p>
+              )}
+              <div className="gestion-actions-carte champ-large">
+                <button type="submit" className="bouton bouton-principal" disabled={envoiNouvelle}>
+                  {envoiNouvelle
+                    ? "..."
+                    : langueSource === "en"
+                      ? "Publish update"
+                      : "Publier la nouvelle"}
+                </button>
+              </div>
+            </form>
+          )}
+
+          {nouvelles.length === 0 ? (
+            <p className="aide">
+              {langueSource === "en"
+                ? "No field update published for this project yet."
+                : "Aucune nouvelle du terrain publiée pour ce projet pour le moment."}
+            </p>
+          ) : (
+            <div className="validation-liste">
+              {nouvelles.map((n) => (
+                <article key={n.id} className="validation-carte">
+                  <div className="validation-entete">
+                    <strong>{n.title}</strong>
+                    <span className="aide">
+                      {new Intl.DateTimeFormat(langueSource === "en" ? "en-GB" : "fr-FR", {
+                        dateStyle: "medium",
+                      }).format(new Date(n.published_at || n.created_at))}
+                    </span>
+                  </div>
+                  {n.body && <p style={{ margin: 0 }}>{n.body}</p>}
+                  {n.photo_id && (
+                    <a
+                      href={`/api/media/${encodeURIComponent(n.photo_id)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="lien-fleche"
+                    >
+                      {langueSource === "en" ? "View photo" : "Voir la photo"}
+                    </a>
+                  )}
+                  {peutModifier && (
+                    <div className="validation-actions">
+                      <button
+                        type="button"
+                        className="bouton bouton-contour validation-btn-rejet"
+                        onClick={() => supprimerNouvelle(n.id)}
+                      >
+                        {langueSource === "en" ? "Delete" : "Supprimer"}
+                      </button>
+                    </div>
+                  )}
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
     </div>
   );
 }

@@ -21,15 +21,17 @@ export async function POST(request) {
   }
   const file = form.get("file");
   const slug = String(form.get("slug") || "").trim();
+  const rawCat = String(form.get("category") || "photo").trim().toLowerCase();
+  const category = ["photo", "justificatif", "document"].includes(rawCat) ? rawCat : "photo";
   if (!(file instanceof File) || file.size <= 0) {
-    return NextResponse.json({ detail: "Fichier image requis." }, { status: 400 });
+    return NextResponse.json({ detail: "Fichier requis." }, { status: 400 });
   }
 
   return executerAvecSessionLib2(
     () =>
       MDiasFichiersLocauxService.uploadMediaApiV1MediaUploadPost({
         file,
-        category: "photo",
+        category,
         ...(slug ? { slug } : {}),
       }),
     request,

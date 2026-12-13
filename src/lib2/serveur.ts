@@ -233,6 +233,21 @@ export async function chargerProjetsSite() {
   }));
 }
 
+export async function chargerNouvellesProjet(slug: string) {
+  try {
+    const res = await avecDelai(
+      fetch(`${OpenAPI.BASE}/api/v1/projects/${encodeURIComponent(slug)}/updates`, {
+        cache: "no-store",
+      }),
+    );
+    if (!res.ok) return [];
+    const data = await res.json();
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
+  }
+}
+
 export async function chargerProjetSite(slug: string) {
   try {
     const item = await avecDelai(ProjetsService.getProjectApiV1ProjectsSlugGet(slug));

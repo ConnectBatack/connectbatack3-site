@@ -298,7 +298,7 @@ export default function FormulaireDon({
                 <strong>{format(don.montant)}</strong> {euro(don.montant)}{" "}
               </>
             )}
-            {contexte} <span className="note-exemple">({exemple})</span>
+            {contexte}
           </p>
 
           <label className="champ">

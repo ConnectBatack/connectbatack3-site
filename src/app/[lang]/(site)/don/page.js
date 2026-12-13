@@ -4,6 +4,7 @@ import { alternatesPage } from "@/i18n/config";
 import { DON_MENSUEL_ACTIF } from "@/lib/regles-don";
 import { chargerInfosCovideba, chargerProjetsSite } from "@/lib2/serveur";
 import ComptesDepot from "@/components/ComptesDepot";
+import SuiviDonReference from "@/components/SuiviDonReference";
 import FormulaireDon, { FormulaireDonDepuisAdresse } from "@/components/FormulaireDon";
 
 export async function generateMetadata({ params }) {
@@ -50,6 +51,7 @@ export default async function PageDon({ params }) {
         <Suspense fallback={<FormulaireDon {...proprietes} />}>
           <FormulaireDonDepuisAdresse {...proprietes} messageAnnule={dict.merci.annule} />
         </Suspense>
+        <SuiviDonReference lang={lang} />
       </section>
 
       <section className="section section-don section-teintee">

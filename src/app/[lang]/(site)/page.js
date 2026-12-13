@@ -68,7 +68,6 @@ export default async function Accueil({ params }) {
             <p className="progression-texte">
               <strong><Montant fcfa={besoinCollecte} lang={lang} /></strong> {a.collecte} <Montant fcfa={besoinObjectif} lang={lang} />
             </p>
-            <p className="note-exemple">{dict.noteExemple}</p>
             <Link className="bouton bouton-principal" href={`/${lang}/don?projet=${besoinProjet?.id || "dispensaire"}`}>
               {a.soutenir}
             </Link>
@@ -101,7 +100,6 @@ export default async function Accueil({ params }) {
             </Link>
           ))}
         </div>
-        <p className="note-exemple">{dict.noteExemple}</p>
         <div className="comptes-depot-accueil">
           <ComptesDepot comptes={comptes} lang={lang} afficherLienDon />
         </div>

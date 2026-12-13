@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { formatEuroArrondi, formatFcfa } from "@/lib/monnaie";
 import GraphiquesDons from "@/components/GraphiquesDons";
+import BoutonRecuDon from "@/components/gestion/BoutonRecuDon";
 
 const PARITE_FCFA = 655.957;
 
@@ -99,6 +100,7 @@ export default function EspaceDonateur({
                   <th scope="col">{estEn ? "Reference" : "Référence"}</th>
                   <th scope="col" className="nombre">{estEn ? "Amount" : "Montant"}</th>
                   <th scope="col">{estEn ? "Status" : "Statut"}</th>
+                  <th scope="col">{estEn ? "Receipt" : "Reçu"}</th>
                 </tr>
               </thead>
               <tbody>
@@ -114,6 +116,13 @@ export default function EspaceDonateur({
                       </td>
                       <td>
                         <span className={`statut-pilule statut-${d.status}`}>{statutLabel(d.status)}</span>
+                      </td>
+                      <td>
+                        {d.status === "paid" ? (
+                          <BoutonRecuDon don={d} nomDonateur={session.nom} amountFcfa={fcfa} lang={lang} />
+                        ) : (
+                          <span className="aide">—</span>
+                        )}
                       </td>
                     </tr>
                   );

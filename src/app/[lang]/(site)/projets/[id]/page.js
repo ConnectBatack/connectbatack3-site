@@ -3,7 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { chargerDictionnaire } from "@/i18n/dictionnaires";
 import { projets, cheminPhoto } from "@/donnees/projets";
-import { chargerProjetSite } from "@/lib2/serveur";
+import { chargerNouvellesProjet, chargerProjetSite } from "@/lib2/serveur";
 import { langues, alternatesPage } from "@/i18n/config";
 import Apparition from "@/components/Apparition";
 import Compteur from "@/components/Compteur";
@@ -27,7 +27,11 @@ function textesProjet(projet, dict, lang) {
 
 export async function generateMetadata({ params }) {
   const { lang, id } = await params;
-  const [dict, projet] = await Promise.all([chargerDictionnaire(lang), chargerProjetSite(id)]);
+  const [dict, projet, nouvelles] = await Promise.all([
+    chargerDictionnaire(lang),
+    chargerProjetSite(id),
+    chargerNouvellesProjet(id),
+  ]);
   if (!projet && !dict.projets[id]) return {};
   const t = textesProjet(projet || { id }, dict, lang);
   return { title: `${t.titre} | COVIDEBA`, description: t.description, alternates: alternatesPage(lang, `/projets/${id}`) };
@@ -35,7 +39,11 @@ export async function generateMetadata({ params }) {
 
 export default async function PageProjet({ params }) {
   const { lang, id } = await params;
-  const [dict, projet] = await Promise.all([chargerDictionnaire(lang), chargerProjetSite(id)]);
+  const [dict, projet, nouvelles] = await Promise.all([
+    chargerDictionnaire(lang),
+    chargerProjetSite(id),
+    chargerNouvellesProjet(id),
+  ]);
   if (!projet) notFound();
 
   const t = textesProjet(projet, dict, lang);
@@ -89,7 +97,6 @@ export default async function PageProjet({ params }) {
               <span>{dict.projet.reste}</span>
             </li>
           </ul>
-          <p className="note-exemple">{dict.noteExemple}</p>
           <div className="projet-actions">
             <Link className="bouton bouton-principal bouton-grand" href={`/${lang}/don?projet=${projet.id}`}>
               {a.soutenir}
@@ -97,6 +104,40 @@ export default async function PageProjet({ params }) {
             <BoutonPartage t={dict.partage} titre={t.titre} />
           </div>
         </Apparition>
+
+        {nouvelles.length > 0 && (
+          <section className="nouvelles-terrain">
+            <h3>{lang === "en" ? "Field progress updates" : "Nouvelles du terrain"}</h3>
+            <div className="nouvelles-liste">
+              {nouvelles.map((n) => {
+                const dateStr = new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "fr-FR", {
+                  dateStyle: "long",
+                }).format(new Date(n.published_at || n.created_at));
+                return (
+                  <article key={n.id} className="nouvelle-carte">
+                    {n.photo_id && (
+                      <div className="nouvelle-photo">
+                        <Image
+                          src={`/api/media/${encodeURIComponent(n.photo_id)}`}
+                          alt={n.title}
+                          fill
+                          sizes="(max-width: 768px) 100vw, 720px"
+                          unoptimized
+                        />
+                      </div>
+                    )}
+                    <div className="nouvelle-corps">
+                      <span className="aide">{dateStr}</span>
+                      <h4>{n.title}</h4>
+                      {n.body && <p>{n.body}</p>}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
         <FormulaireSuivi t={dict.suivi} projet={projet.id} langue={lang} lienConfidentialite={`/${lang}/informations/confidentialite`} />
       </section>
     </>

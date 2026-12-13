@@ -6,6 +6,7 @@ import { PARITE_FCFA, chargerTransparenceSite } from "@/lib2/serveur";
 import Apparition from "@/components/Apparition";
 import Compteur from "@/components/Compteur";
 import GraphiquesDons from "@/components/GraphiquesDons";
+import SuiviDonReference from "@/components/SuiviDonReference";
 import Parallaxe from "@/components/Parallaxe";
 
 export async function generateMetadata({ params }) {
@@ -74,6 +75,7 @@ export default async function Transparence({ params }) {
           soldeFcfa={stats.balanceFcfa}
           lang={lang}
         />
+        <SuiviDonReference lang={lang} />
       </section>
 
       <section className="section section-teintee">
@@ -150,6 +152,7 @@ export default async function Transparence({ params }) {
           soldeFcfa={stats.balanceFcfa}
           lang={lang}
         />
+        <SuiviDonReference lang={lang} />
       </section>
 
       <section className="section section-teintee">
