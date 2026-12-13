@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   MONTANT_MAX,
@@ -11,22 +11,60 @@ import {
   moyensDepot,
   verifierDon,
 } from "@/lib/regles-don";
+import { obtenirListePays } from "@/donnees/pays";
 import { formatEuroArrondi, formatEuroExact, formatFcfa } from "@/lib/monnaie";
 import { covidebaComptes } from "@/donnees/covideba";
 
 const champsParEtape = {
   1: ["montant", "projet"],
-  2: ["nom", "email", "telephone", "prenom", "pays", "attestation"],
+  2: ["nom", "email", "telephone", "prenom", "pays", "motDePasse"],
   3: ["moyen", "referenceRecu", "conditions", "langue"],
 };
+
 const champDeErreur = {
   montant: "don-autre",
   nom: "don-nom",
   email: "don-email",
   telephone: "don-telephone",
   pays: "don-pays",
+  motDePasse: "don-mdp",
   referenceRecu: "don-reference",
   conditions: "don-conditions",
+};
+
+const RE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const TEXTES_UI = {
+  fr: {
+    etapes: ["Montant", "Coordonnées", "Preuve de dépôt"],
+    anonymeLabel: "Faire un don anonyme",
+    anonymeAide: "Votre nom, adresse e-mail, téléphone et pays ne vous seront pas demandés.",
+    anonymeActif: "Don anonyme activé : vous pouvez passer directement à l'étape suivante pour joindre votre preuve de dépôt.",
+    paysFrequents: "Pays fréquents",
+    paysTous: "Tous les pays",
+    compteTitre: "Suivre l'utilisation de vos dons",
+    compteLabel: "Créer automatiquement un compte avec mon adresse e-mail pour suivre l'usage de mes dons",
+    compteAide: "Facultatif : si vous ne cochez pas cette case, aucun compte ne sera créé.",
+    mdpLabel: "Choisissez un mot de passe pour votre compte",
+    mdpPlaceholder: "Au moins 12 caractères (lettres et chiffres)",
+    mdpErreur: "Le mot de passe doit contenir au moins 12 caractères.",
+    fichierSelectionne: "Fichier sélectionné :",
+  },
+  en: {
+    etapes: ["Amount", "Details", "Proof of deposit"],
+    anonymeLabel: "Make an anonymous donation",
+    anonymeAide: "Your name, email, phone number and country will not be requested.",
+    anonymeActif: "Anonymous donation enabled: you can proceed directly to the next step to upload your proof of payment.",
+    paysFrequents: "Popular countries",
+    paysTous: "All countries",
+    compteTitre: "Track how your donations are used",
+    compteLabel: "Automatically create an account with my email to track how my donations are used",
+    compteAide: "Optional: if unchecked, no account will be created.",
+    mdpLabel: "Choose a password for your account",
+    mdpPlaceholder: "At least 12 characters (letters and numbers)",
+    mdpErreur: "Password must be at least 12 characters long.",
+    fichierSelectionne: "Selected file:",
+  },
 };
 
 export function FormulaireDonDepuisAdresse(props) {
@@ -42,23 +80,37 @@ export function FormulaireDonDepuisAdresse(props) {
   );
 }
 
-export default function FormulaireDon({ t, exemple, titresProjets, langue, liens, comptes = covidebaComptes, projetInitial = "", montantInitial = null }) {
+export default function FormulaireDon({
+  t,
+  exemple,
+  titresProjets,
+  langue,
+  liens,
+  comptes = covidebaComptes,
+  projetInitial = "",
+  montantInitial = null,
+}) {
   const router = useRouter();
+  const ui = TEXTES_UI[langue] || TEXTES_UI.fr;
+  const listePays = useMemo(() => obtenirListePays(langue), [langue]);
   const proposeInitial = montantsProposes.ponctuel.includes(montantInitial);
+
   const [etape, setEtape] = useState(1);
   const [don, setDon] = useState({
     frequence: "ponctuel",
     montant: montantInitial && proposeInitial ? montantInitial : 25000,
     autre: montantInitial && !proposeInitial ? String(montantInitial) : "",
     projet: projetInitial,
+    anonyme: false,
     prenom: "",
     nom: "",
     email: "",
     telephone: "",
-    pays: "",
-    attestation: false,
+    pays: "CM",
+    creerCompte: false,
+    motDePasse: "",
     conditions: false,
-    moyen: "virement",
+    moyen: "mobile_money",
     referenceRecu: "",
   });
   const [fichierRecu, setFichierRecu] = useState(null);
@@ -82,6 +134,7 @@ export default function FormulaireDon({ t, exemple, titresProjets, langue, liens
   const maj = (champ, valeur) => setDon((d) => ({ ...d, [champ]: valeur }));
   const montant = don.autre !== "" ? Number(don.autre) : don.montant;
   const donComplet = { ...don, montant, langue };
+  const emailValide = RE_EMAIL.test(don.email.trim());
   const format = (n) => formatFcfa(langue, n);
   const euro = (n) => <small className="montant-euro">({formatEuroArrondi(langue, n)})</small>;
 
@@ -131,12 +184,14 @@ export default function FormulaireDon({ t, exemple, titresProjets, langue, liens
       formData.append("montant_fcfa", String(montant));
       formData.append("moyen", don.moyen);
       formData.append("receipt_reference", don.referenceRecu.trim());
-      formData.append("nom", don.nom.trim());
-      formData.append("prenom", don.prenom.trim());
-      formData.append("email", don.email.trim());
-      formData.append("telephone", don.telephone.trim());
-      formData.append("pays", don.pays);
-      formData.append("attestation", String(don.attestation === true && don.pays === "BE"));
+      formData.append("anonyme", String(don.anonyme === true));
+      formData.append("nom", don.anonyme ? "" : don.nom.trim());
+      formData.append("prenom", don.anonyme ? "" : don.prenom.trim());
+      formData.append("email", don.anonyme ? "" : don.email.trim());
+      formData.append("telephone", don.anonyme ? "" : don.telephone.trim());
+      formData.append("pays", don.anonyme ? "" : don.pays);
+      formData.append("creer_compte", String(!don.anonyme && emailValide && don.creerCompte === true));
+      formData.append("mot_de_passe", !don.anonyme && emailValide && don.creerCompte === true ? don.motDePasse : "");
       formData.append("conditions", String(don.conditions === true));
       formData.append("langue", langue);
       formData.append("projet", don.projet || "");
@@ -149,7 +204,8 @@ export default function FormulaireDon({ t, exemple, titresProjets, langue, liens
       const resultat = await reponse.json();
       if (reponse.ok && resultat.ok) {
         const ref = encodeURIComponent(resultat.receipt_reference || don.referenceRecu.trim());
-        router.push(`/${langue}/don/merci?ref=${ref}`);
+        const compteParam = resultat.account_created ? "&compte=1" : "";
+        router.push(`/${langue}/don/merci?ref=${ref}${compteParam}`);
         return;
       }
       setErreurServeur(resultat.erreur === "nonActive" ? t.erreurs.nonConfigure : resultat.detail || t.erreurs.serveur);
@@ -165,30 +221,58 @@ export default function FormulaireDon({ t, exemple, titresProjets, langue, liens
     else confirmer();
   }
 
-  const texteErreur = (champ) => (t.erreurs[champ] ?? t.erreurs.autre).replace("{min}", format(MONTANT_MIN));
+  const texteErreur = (champ) => {
+    if (champ === "motDePasse") return ui.mdpErreur;
+    return (t.erreurs[champ] ?? t.erreurs.autre).replace("{min}", format(MONTANT_MIN));
+  };
   const enErreur = (champ) => erreurs.includes(champ);
   const aria = (champ) => (enErreur(champ) ? { "aria-invalid": true, "aria-describedby": `erreur-${champ}` } : {});
   const messageErreur = (champ) =>
     enErreur(champ) && (
-      <p className="erreur-champ" id={`erreur-${champ}`} role="alert">{texteErreur(champ)}</p>
+      <p className="erreur-champ" id={`erreur-${champ}`} role="alert">
+        {texteErreur(champ)}
+      </p>
     );
   const autres = erreurs.filter((e) => !champDeErreur[e]);
 
   const contexte = don.autre === "" ? t.contextes.ponctuel[don.montant] : t.contexteAutre;
-  const titre = (texte) => <legend ref={titreEtape} tabIndex={-1}>{texte}</legend>;
+  const titre = (texte) => (
+    <legend ref={titreEtape} tabIndex={-1}>
+      {texte}
+    </legend>
+  );
 
   const phraseConditions = t.conditions.split(/(\{conditions\}|\{confidentialite\})/).map((morceau, k) => {
-    if (morceau === "{conditions}") return <a key={k} href={liens.conditions} target="_blank" rel="noopener">{t.lienConditions}</a>;
-    if (morceau === "{confidentialite}") return <a key={k} href={liens.confidentialite} target="_blank" rel="noopener">{t.lienConfidentialite}</a>;
+    if (morceau === "{conditions}")
+      return (
+        <a key={k} href={liens.conditions} target="_blank" rel="noopener">
+          {t.lienConditions}
+        </a>
+      );
+    if (morceau === "{confidentialite}")
+      return (
+        <a key={k} href={liens.confidentialite} target="_blank" rel="noopener">
+          {t.lienConfidentialite}
+        </a>
+      );
     return morceau;
   });
 
   return (
-    <form className="formulaire-don" onSubmit={envoyer} noValidate>
-      <p className="etape-indicateur">{t.etape.replace("{n}", etape)}</p>
-      <div className="etape-barre" aria-hidden="true">
-        <span style={{ width: `${(etape / 3) * 100}%` }} />
-      </div>
+    <form className="formulaire-don don-carte-form" onSubmit={envoyer} noValidate>
+      <ol className="don-stepper" aria-label={t.etape.replace("{n}", etape)}>
+        {ui.etapes.map((label, idx) => {
+          const num = idx + 1;
+          const actif = etape === num;
+          const termine = etape > num;
+          return (
+            <li key={label} className={`don-step ${actif ? "actif" : ""} ${termine ? "termine" : ""}`}>
+              <span className="don-step-num">{termine ? "✓" : num}</span>
+              <span className="don-step-label">{label}</span>
+            </li>
+          );
+        })}
+      </ol>
 
       {etape === 1 && (
         <fieldset>
@@ -202,12 +286,17 @@ export default function FormulaireDon({ t, exemple, titresProjets, langue, liens
                 aria-pressed={don.autre === "" && don.montant === m}
                 onClick={() => setDon((d) => ({ ...d, montant: m, autre: "" }))}
               >
-                {format(m)} {euro(m)}
+                <span>{format(m)}</span>
+                {euro(m)}
               </button>
             ))}
           </div>
           <p className="contexte-montant" aria-live="polite">
-            {don.autre === "" && <><strong>{format(don.montant)}</strong> {euro(don.montant)} </>}
+            {don.autre === "" && (
+              <>
+                <strong>{format(don.montant)}</strong> {euro(don.montant)}{" "}
+              </>
+            )}
             {contexte} <span className="note-exemple">({exemple})</span>
           </p>
 
@@ -220,6 +309,7 @@ export default function FormulaireDon({ t, exemple, titresProjets, langue, liens
               min={MONTANT_MIN}
               max={MONTANT_MAX}
               step="1"
+              placeholder="Ex : 15000"
               value={don.autre}
               onChange={(e) => maj("autre", e.target.value)}
               {...aria("montant")}
@@ -244,57 +334,179 @@ export default function FormulaireDon({ t, exemple, titresProjets, langue, liens
       {etape === 2 && (
         <fieldset>
           {titre(t.infosTitre)}
-          <div className="champs-deux">
-            <label className="champ">
-              {t.prenom}
-              <input autoComplete="given-name" maxLength={100} value={don.prenom} onChange={(e) => maj("prenom", e.target.value)} />
-            </label>
-            <div>
-              <label className="champ">
-                <span>{t.nom} <span className="obligatoire">({t.obligatoire})</span></span>
-                <input id="don-nom" autoComplete="family-name" maxLength={100} required value={don.nom} onChange={(e) => maj("nom", e.target.value)} {...aria("nom")} />
-              </label>
-              {messageErreur("nom")}
-            </div>
-          </div>
-          <div className="champs-deux">
-            <div>
-              <label className="champ">
-                {t.email}
-                <input id="don-email" type="email" autoComplete="email" maxLength={254} value={don.email} onChange={(e) => maj("email", e.target.value)} {...aria("email")} />
-              </label>
-              {messageErreur("email")}
-            </div>
-            <div>
-              <label className="champ">
-                {t.telephone}
-                <input id="don-telephone" type="tel" autoComplete="tel" maxLength={32} value={don.telephone} onChange={(e) => maj("telephone", e.target.value)} {...aria("telephone")} />
-              </label>
-              {messageErreur("telephone")}
-            </div>
-          </div>
-          <p className="aide">{t.contactAide}</p>
-          <label className="champ">
-            <span>{t.pays} <span className="obligatoire">({t.obligatoire})</span></span>
-            <select
-              id="don-pays"
-              value={don.pays}
-              onChange={(e) => setDon((d) => ({ ...d, pays: e.target.value, attestation: e.target.value === "BE" && d.attestation }))}
-              {...aria("pays")}
-            >
-              <option value="">{t.paysChoisir}</option>
-              <option value="BE">{t.paysBelgique}</option>
-              <option value="autre">{t.paysAutre}</option>
-            </select>
-          </label>
-          {messageErreur("pays")}
-          {don.pays === "BE" && (
+
+          <div className={`don-anonyme-boite ${don.anonyme ? "actif" : ""}`}>
             <label className="case">
-              <input type="checkbox" checked={don.attestation} onChange={(e) => maj("attestation", e.target.checked)} />
-              {t.attestation}
+              <input
+                type="checkbox"
+                checked={don.anonyme}
+                onChange={(e) => {
+                  const coche = e.target.checked;
+                  setErreurs([]);
+                  setDon((d) => ({
+                    ...d,
+                    anonyme: coche,
+                    creerCompte: coche ? false : d.creerCompte,
+                  }));
+                }}
+              />
+              <span>
+                <strong>{ui.anonymeLabel}</strong>
+                <small className="aide" style={{ display: "block", marginTop: 2 }}>
+                  {ui.anonymeAide}
+                </small>
+              </span>
             </label>
+          </div>
+
+          {don.anonyme ? (
+            <p className="don-anonyme-info">{ui.anonymeActif}</p>
+          ) : (
+            <>
+              <div className="champs-deux">
+                <label className="champ">
+                  {t.prenom}
+                  <input
+                    autoComplete="given-name"
+                    maxLength={100}
+                    placeholder="Ex : Marie"
+                    value={don.prenom}
+                    onChange={(e) => maj("prenom", e.target.value)}
+                  />
+                </label>
+                <div>
+                  <label className="champ">
+                    <span>
+                      {t.nom} <span className="obligatoire">({t.obligatoire})</span>
+                    </span>
+                    <input
+                      id="don-nom"
+                      autoComplete="family-name"
+                      maxLength={100}
+                      required
+                      placeholder="Ex : Kamga"
+                      value={don.nom}
+                      onChange={(e) => maj("nom", e.target.value)}
+                      {...aria("nom")}
+                    />
+                  </label>
+                  {messageErreur("nom")}
+                </div>
+              </div>
+
+              <div className="champs-deux">
+                <div>
+                  <label className="champ">
+                    {t.email}
+                    <input
+                      id="don-email"
+                      type="email"
+                      autoComplete="email"
+                      maxLength={254}
+                      placeholder="nom@exemple.com"
+                      value={don.email}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setDon((d) => ({
+                          ...d,
+                          email: val,
+                          creerCompte: RE_EMAIL.test(val.trim()) ? d.creerCompte : false,
+                        }));
+                      }}
+                      {...aria("email")}
+                    />
+                  </label>
+                  {messageErreur("email")}
+                </div>
+                <div>
+                  <label className="champ">
+                    {t.telephone}
+                    <input
+                      id="don-telephone"
+                      type="tel"
+                      autoComplete="tel"
+                      maxLength={32}
+                      placeholder="+237 6XX XXX XXX"
+                      value={don.telephone}
+                      onChange={(e) => maj("telephone", e.target.value)}
+                      {...aria("telephone")}
+                    />
+                  </label>
+                  {messageErreur("telephone")}
+                </div>
+              </div>
+              <p className="aide">{t.contactAide}</p>
+
+              <label className="champ">
+                <span>
+                  {t.pays} <span className="obligatoire">({t.obligatoire})</span>
+                </span>
+                <select
+                  id="don-pays"
+                  value={don.pays}
+                  onChange={(e) => maj("pays", e.target.value)}
+                  {...aria("pays")}
+                >
+                  <option value="">{t.paysChoisir}</option>
+                  <optgroup label={ui.paysFrequents}>
+                    {listePays.prioritaires.map((p) => (
+                      <option key={p.code} value={p.code}>
+                        {p.nom}
+                      </option>
+                    ))}
+                  </optgroup>
+                  <optgroup label={ui.paysTous}>
+                    {listePays.autres.map((p) => (
+                      <option key={p.code} value={p.code}>
+                        {p.nom}
+                      </option>
+                    ))}
+                  </optgroup>
+                </select>
+              </label>
+              {messageErreur("pays")}
+
+              {emailValide && (
+                <div className={`don-compte-boite ${don.creerCompte ? "actif" : ""}`}>
+                  <p className="don-compte-titre">{ui.compteTitre}</p>
+                  <label className="case">
+                    <input
+                      type="checkbox"
+                      checked={don.creerCompte}
+                      onChange={(e) => maj("creerCompte", e.target.checked)}
+                    />
+                    <span>
+                      {ui.compteLabel}
+                      <small className="aide" style={{ display: "block", marginTop: 2 }}>
+                        {ui.compteAide}
+                      </small>
+                    </span>
+                  </label>
+                  {don.creerCompte && (
+                    <div style={{ marginTop: 12 }}>
+                      <label className="champ" style={{ marginBottom: 4 }}>
+                        <span>
+                          {ui.mdpLabel} <span className="obligatoire">({t.obligatoire})</span>
+                        </span>
+                        <input
+                          id="don-mdp"
+                          type="password"
+                          minLength={12}
+                          maxLength={128}
+                          autoComplete="new-password"
+                          placeholder={ui.mdpPlaceholder}
+                          value={don.motDePasse}
+                          onChange={(e) => maj("motDePasse", e.target.value)}
+                          {...aria("motDePasse")}
+                        />
+                      </label>
+                      {messageErreur("motDePasse")}
+                    </div>
+                  )}
+                </div>
+              )}
+            </>
           )}
-          {don.attestation && <p className="aide">{t.attestationAide}</p>}
         </fieldset>
       )}
 
@@ -305,6 +517,7 @@ export default function FormulaireDon({ t, exemple, titresProjets, langue, liens
             <strong>{t.recapitulatif}</strong>
             <p>
               {format(montant)} · {don.projet ? titresProjets[don.projet] : t.projetGeneral}
+              {don.anonyme ? ` · ${ui.anonymeLabel}` : ""}
             </p>
             <p className="aide">{t.preleve.replace("{euros}", formatEuroExact(langue, montant))}</p>
           </div>
@@ -313,9 +526,6 @@ export default function FormulaireDon({ t, exemple, titresProjets, langue, liens
             <h3>{t.comptesTitre}</h3>
             <p className="aide">{t.comptesIntro}</p>
             <dl>
-              {comptes.titulaire && <div><dt>{t.compteTitulaire}</dt><dd>{comptes.titulaire}</dd></div>}
-              {comptes.banque && <div><dt>{t.compteBanque}</dt><dd>{comptes.banque}</dd></div>}
-              {comptes.compteBancaire && <div><dt>{t.compteNumero}</dt><dd><code>{comptes.compteBancaire}</code></dd></div>}
               {comptes.mtnMomo && (
                 <div>
                   <dt>{t.compteMtn}</dt>
@@ -334,22 +544,48 @@ export default function FormulaireDon({ t, exemple, titresProjets, langue, liens
                   </dd>
                 </div>
               )}
-              {comptes.adressePostale && <div><dt>Adresse</dt><dd>{comptes.adressePostale}</dd></div>}
-              {comptes.autresInfos && <div><dt>Note</dt><dd>{comptes.autresInfos}</dd></div>}
+              {comptes.titulaire && (
+                <div>
+                  <dt>{t.compteTitulaire}</dt>
+                  <dd>{comptes.titulaire}</dd>
+                </div>
+              )}
+              {comptes.banque && (
+                <div>
+                  <dt>{t.compteBanque}</dt>
+                  <dd>{comptes.banque}</dd>
+                </div>
+              )}
+              {comptes.compteBancaire && (
+                <div>
+                  <dt>{t.compteNumero}</dt>
+                  <dd>
+                    <code>{comptes.compteBancaire}</code>
+                  </dd>
+                </div>
+              )}
             </dl>
           </div>
 
           <div className="choix-moyen">
             {moyensDepot.map((m) => (
               <label key={m} className={`option-moyen ${don.moyen === m ? "actif" : ""}`}>
-                <input type="radio" name="moyen" value={m} checked={don.moyen === m} onChange={() => maj("moyen", m)} />
+                <input
+                  type="radio"
+                  name="moyen"
+                  value={m}
+                  checked={don.moyen === m}
+                  onChange={() => maj("moyen", m)}
+                />
                 {t[m]}
               </label>
             ))}
           </div>
 
           <label className="champ">
-            <span>{t.referenceRecu} <span className="obligatoire">({t.obligatoire})</span></span>
+            <span>
+              {t.referenceRecu} <span className="obligatoire">({t.obligatoire})</span>
+            </span>
             <input
               id="don-reference"
               maxLength={120}
@@ -363,20 +599,39 @@ export default function FormulaireDon({ t, exemple, titresProjets, langue, liens
           {messageErreur("referenceRecu")}
 
           <label className="champ champ-fichier">
-            <span>{t.fichierRecu} <span className="obligatoire">({t.obligatoire})</span></span>
+            <span>
+              {t.fichierRecu} <span className="obligatoire">({t.obligatoire})</span>
+            </span>
             <input
               id="don-recu"
               type="file"
               accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf"
               onChange={(e) => changerFichier(e.target.files?.[0] ?? null)}
             />
+            {fichierRecu && (
+              <span className="don-fichier-ok">
+                {ui.fichierSelectionne} <strong>{fichierRecu.name}</strong>
+              </span>
+            )}
             <small className="aide">{t.fichierRecuAide}</small>
           </label>
-          {erreurFichier && <p className="erreur-champ" role="alert">{erreurFichier}</p>}
+          {erreurFichier && (
+            <p className="erreur-champ" role="alert">
+              {erreurFichier}
+            </p>
+          )}
 
           <label className="case">
-            <input id="don-conditions" type="checkbox" checked={don.conditions} onChange={(e) => maj("conditions", e.target.checked)} {...aria("conditions")} />
-            <span>{phraseConditions} <span className="obligatoire">({t.obligatoire})</span></span>
+            <input
+              id="don-conditions"
+              type="checkbox"
+              checked={don.conditions}
+              onChange={(e) => maj("conditions", e.target.checked)}
+              {...aria("conditions")}
+            />
+            <span>
+              {phraseConditions} <span className="obligatoire">({t.obligatoire})</span>
+            </span>
           </label>
           {messageErreur("conditions")}
           <p className="aide aide-securite">{t.securite}</p>
@@ -388,15 +643,26 @@ export default function FormulaireDon({ t, exemple, titresProjets, langue, liens
         </fieldset>
       )}
 
-      {autres.length > 0 && <p className="message message-erreur" role="alert">{t.erreurs.autre}</p>}
+      {autres.length > 0 && (
+        <p className="message message-erreur" role="alert">
+          {t.erreurs.autre}
+        </p>
+      )}
 
       <div className="actions-don">
         {etape > 1 && (
-          <button type="button" className="bouton bouton-contour" onClick={() => { setErreurs([]); setEtape(etape - 1); }}>
+          <button
+            type="button"
+            className="bouton bouton-contour"
+            onClick={() => {
+              setErreurs([]);
+              setEtape(etape - 1);
+            }}
+          >
             {t.precedent}
           </button>
         )}
-        <button type="submit" className="bouton bouton-principal" disabled={envoi}>
+        <button type="submit" className="bouton bouton-principal bouton-grand" disabled={envoi}>
           {etape < 3 ? t.suivant : envoi ? t.envoi : t.confirmer}
         </button>
       </div>

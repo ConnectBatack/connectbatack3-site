@@ -1,6 +1,7 @@
 // Règles du don, partagées par le formulaire (navigateur) et par la route serveur (/api/don).
 // Le don se fait par dépôt ou virement sur le compte du COVIDEBA, puis soumission du reçu.
 import { idsProjets } from "@/donnees/projets";
+import { ENSEMBLE_CODES_PAYS } from "@/donnees/pays";
 import { langues } from "@/i18n/config";
 
 export const DON_MENSUEL_ACTIF = false;
@@ -15,8 +16,7 @@ export const montantsProposes = {
   mensuel: [5000, 10000, 25000, 50000],
 };
 
-export const moyensDepot = ["virement", "depot_bancaire", "mobile_money"];
-export const paysResidence = ["BE", "autre"];
+export const moyensDepot = ["mobile_money", "virement", "depot_bancaire"];
 export const TAILLE_MAX_RECU = 10 * 1024 * 1024; // 10 Mo
 export const TYPES_RECU_AUTORISES = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
 
@@ -31,18 +31,30 @@ export function verifierDon(don) {
   if (!frequences.includes(don.frequence ?? "ponctuel")) erreurs.push("frequence");
   if (!moyensDepot.includes(don.moyen)) erreurs.push("moyen");
   if (don.projet !== undefined && don.projet !== "" && !idsProjets.includes(don.projet)) erreurs.push("projet");
-  if (!estTexte(don.nom, 100) || don.nom.trim().length < 1) erreurs.push("nom");
-  if (don.prenom !== undefined && !estTexte(don.prenom, 100)) erreurs.push("prenom");
 
-  const email = (don.email ?? "").trim();
-  const tel = (don.telephone ?? "").trim();
-  if (email !== "" && (!estTexte(email, 254) || !reEmail.test(email))) erreurs.push("email");
-  if (tel !== "" && !estTexte(tel, 32)) erreurs.push("telephone");
-  if (email === "" && tel === "") erreurs.push("email");
+  const anonyme = don.anonyme === true;
+  if (!anonyme) {
+    if (!estTexte(don.nom, 100) || don.nom.trim().length < 1) erreurs.push("nom");
+    if (don.prenom !== undefined && !estTexte(don.prenom, 100)) erreurs.push("prenom");
 
-  if (!paysResidence.includes(don.pays)) erreurs.push("pays");
-  if (don.attestation !== undefined && typeof don.attestation !== "boolean") erreurs.push("attestation");
-  if (don.attestation === true && don.pays !== "BE") erreurs.push("attestation");
+    const email = (don.email ?? "").trim();
+    const tel = (don.telephone ?? "").trim();
+    if (email !== "" && (!estTexte(email, 254) || !reEmail.test(email))) erreurs.push("email");
+    if (tel !== "" && !estTexte(tel, 32)) erreurs.push("telephone");
+    if (email === "" && tel === "") erreurs.push("email");
+
+    const pays = (don.pays ?? "").trim().toUpperCase();
+    if (!pays || (!ENSEMBLE_CODES_PAYS.has(pays) && pays !== "AUTRE")) erreurs.push("pays");
+
+    if (don.creerCompte === true) {
+      if (email === "" || !reEmail.test(email)) {
+        if (!erreurs.includes("email")) erreurs.push("email");
+      }
+      const mdp = typeof don.motDePasse === "string" ? don.motDePasse : "";
+      if (mdp.length < 12 || mdp.length > 128) erreurs.push("motDePasse");
+    }
+  }
+
   if (!estTexte(don.referenceRecu, 120) || don.referenceRecu.trim().length < 2) erreurs.push("referenceRecu");
   if (don.conditions !== true) erreurs.push("conditions");
   if (!langues.includes(don.langue)) erreurs.push("langue");
@@ -50,17 +62,20 @@ export function verifierDon(don) {
 }
 
 export function nettoyerDon(don) {
+  const anonyme = don.anonyme === true;
   return {
     montant: don.montant,
     frequence: "ponctuel",
     moyen: don.moyen,
     projet: don.projet || "",
-    prenom: (don.prenom ?? "").trim(),
-    nom: don.nom.trim(),
-    email: (don.email ?? "").trim(),
-    telephone: (don.telephone ?? "").trim(),
-    pays: don.pays,
-    attestation: don.attestation === true && don.pays === "BE",
+    anonyme,
+    prenom: anonyme ? "" : (don.prenom ?? "").trim(),
+    nom: anonyme ? "Anonyme" : (don.nom ?? "").trim(),
+    email: anonyme ? "" : (don.email ?? "").trim(),
+    telephone: anonyme ? "" : (don.telephone ?? "").trim(),
+    pays: anonyme ? "" : (don.pays ?? "").trim().toUpperCase(),
+    creerCompte: !anonyme && don.creerCompte === true,
+    motDePasse: !anonyme && don.creerCompte === true ? String(don.motDePasse ?? "") : "",
     referenceRecu: don.referenceRecu.trim(),
     langue: don.langue,
   };

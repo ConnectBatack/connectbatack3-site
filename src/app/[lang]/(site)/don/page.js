@@ -37,18 +37,22 @@ export default async function PageDon({ params }) {
 
   return (
     <>
-      <section className="section section-don">
-        <div className="section-entete">
+      <section className="don-entete-bandeau">
+        <div className="don-entete-inner">
+          <span className="surtitre">COVIDEBA · Batack</span>
           <h1>{dict.don.titre}</h1>
           <p>{dict.don.intro}</p>
         </div>
+      </section>
+
+      <section className="section section-don don-page-corps">
         <ComptesDepot comptes={comptes} lang={lang} />
         <Suspense fallback={<FormulaireDon {...proprietes} />}>
           <FormulaireDonDepuisAdresse {...proprietes} messageAnnule={dict.merci.annule} />
         </Suspense>
       </section>
 
-      <section className="section section-don">
+      <section className="section section-don section-teintee">
         <div className="section-entete">
           <h2>{faq.titre}</h2>
         </div>

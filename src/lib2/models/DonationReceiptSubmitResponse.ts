@@ -10,6 +10,7 @@ export type DonationReceiptSubmitResponse = {
     receipt_media_id: string;
     amount_fcfa: number;
     amount_eur: string;
+    account_created?: boolean;
     message: string;
 };
 
