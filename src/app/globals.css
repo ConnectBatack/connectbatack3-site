@@ -97,7 +97,10 @@ img { max-width: 100%; }
 .logo-covideba { width: auto; height: 120px; margin-bottom: 16px; }
 .navigation { display: flex; gap: 20px; margin-left: auto; font-weight: 600; }
 .navigation a { text-decoration: none; padding: 4px 0; border-bottom: 2px solid transparent; white-space: nowrap; }
-.entete-barre > .bouton { white-space: nowrap; }
+.entete-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.entete-actions > .bouton { white-space: nowrap; }
+.entete-compte-btn { color: var(--principal); border-color: var(--principal); padding: 10px 16px; font-size: 0.94rem; }
+.entete-compte-btn:hover { background: var(--vert-clair); }
 .lien-discret { color: var(--gris); font-weight: 500; }
 @media (max-width: 1240px) { .logo-image small { display: none; } .navigation { gap: 16px; font-size: 0.95rem; } }
 .navigation a:hover { border-bottom-color: var(--principal); }
@@ -378,10 +381,11 @@ img { max-width: 100%; }
 .pied ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .pied a { text-decoration: none; }
 .pied a:hover { text-decoration: underline; }
-.pied-contact { margin: 8px 0 14px; font-weight: 600; color: var(--encre); }
-.pied-espace { margin-bottom: 14px; }
-.bouton-espace { color: var(--encre); border-color: var(--encre); padding: 9px 18px; font-size: 0.95rem; }
-.bouton-espace:hover { background: var(--vert-clair); text-decoration: none; }
+.pied-contact-liste { list-style: none; margin: 14px 0 18px; padding: 0; display: grid; gap: 10px; }
+.pied-contact-liste li { display: flex; align-items: center; gap: 10px; color: var(--encre); font-weight: 600; font-size: 0.94rem; }
+.pied-contact-icone { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 999px; background: var(--vert-clair); color: var(--principal-fonce); flex-shrink: 0; }
+.pied-contact-liste a { color: var(--encre); text-decoration: none; }
+.pied-contact-liste a:hover { color: var(--principal); text-decoration: underline; }
 
 /* ---------- connexion ---------- */
 .formulaire-connexion { display: grid; gap: 4px; max-width: 420px; margin: 24px 0; }
@@ -472,7 +476,7 @@ img { max-width: 100%; }
   .menu-mobile summary::-webkit-details-marker { display: none; }
   .menu-mobile nav { position: absolute; right: 0; top: calc(100% + 8px); display: grid; min-width: 220px; padding: 8px; background: #fff; border: 1px solid var(--trait); border-radius: var(--rayon); box-shadow: 0 10px 28px rgba(23, 62, 53, 0.15); }
   .menu-mobile nav a { padding: 10px 12px; text-decoration: none; font-weight: 600; }
-  .entete-barre > .bouton-principal, .barre-contact { display: none; }
+  .entete-actions, .entete-barre > .bouton-principal, .barre-contact { display: none; }
 }
 
 @media (max-width: 900px) {
@@ -517,7 +521,7 @@ img { max-width: 100%; }
 .gestion-actions-carte { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 4px; }
 .gestion-carte .tableau input:not([type="checkbox"]), .gestion-carte .tableau select { width: 100%; min-width: 120px; padding: 6px 8px; border: 1px solid #64776f; border-radius: 4px; font: inherit; background: #fff; }
 .gestion-liste-projets, .gestion-onglets { display: flex; flex-wrap: wrap; gap: 8px; }
-.pied-adresse { font-size: 0.9rem; color: rgba(255, 255, 255, 0.8); margin: 4px 0 8px; }
+.pied-adresse { font-size: 0.9rem; color: var(--gris); margin: 4px 0 8px; }
 
 /* Interface admin simplifiée pour utilisateurs non-informaticiens */
 .admin-raccourcis { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 20px 0 32px; }
@@ -654,3 +658,57 @@ img { max-width: 100%; }
 .validation-btn-rejet:hover { background: rgba(180, 35, 24, 0.08); }
 .validation-rejet-form { display: flex; flex-wrap: wrap; gap: 10px; padding-top: 8px; border-top: 1px solid var(--trait); }
 .validation-rejet-form input { flex: 1; min-width: 220px; padding: 10px 12px; border: 1px solid #64776f; border-radius: 4px; font: inherit; background: #fff; }
+
+/* ---------- champ mot de passe avec œil ---------- */
+.champ-mdp-wrap { position: relative; display: flex; align-items: center; width: 100%; }
+.champ-mdp-wrap input { padding-right: 46px; }
+.champ-mdp-oeil { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border: 0; border-radius: 6px; background: transparent; color: var(--gris); cursor: pointer; }
+.champ-mdp-oeil:hover { background: var(--vert-clair); color: var(--vert-nuit); }
+
+/* ---------- inscription donateur ---------- */
+.don-avantages { list-style: none; margin: 0 0 22px; padding: 18px 22px; background: #fff; border: 1px solid var(--trait); border-left: 4px solid var(--principal); border-radius: 10px; display: grid; gap: 8px; font-weight: 600; color: var(--vert-nuit); }
+
+/* ---------- graphiques & espace donateur ---------- */
+.donateur-entete { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; }
+.graphiques-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 20px; }
+.graphique-carte { background: #fff; border: 1px solid var(--trait); border-radius: 12px; padding: 22px; box-shadow: 0 2px 10px rgba(6, 61, 48, 0.05); display: flex; flex-direction: column; gap: 16px; }
+.graphique-entete { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.graphique-entete h3 { margin: 0 0 4px; font-size: 1.12rem; color: var(--vert-nuit); }
+.graphique-legende-ligne { display: flex; gap: 14px; font-size: 0.84rem; font-weight: 600; color: var(--gris); }
+.graphique-legende-ligne span { display: inline-flex; align-items: center; gap: 6px; }
+.point-entree, .point-sortie, .point-solde { display: inline-block; width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
+.point-entree { background: var(--principal); }
+.point-sortie { background: var(--or); }
+.point-solde { background: var(--vert-nuit); }
+
+.graphique-barres-zone { display: grid; grid-template-columns: repeat(auto-fit, minmax(56px, 1fr)); gap: 12px; align-items: end; padding-top: 12px; }
+.graphique-col { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+.graphique-barres-paire { height: 150px; width: 100%; display: flex; align-items: flex-end; justify-content: center; gap: 6px; border-bottom: 1px solid var(--trait); padding-bottom: 4px; }
+.barre-col { width: 18px; border-radius: 4px 4px 0 0; transition: height 0.3s ease; }
+.barre-entree { background: var(--principal); }
+.barre-sortie { background: var(--or); }
+.graphique-mois-label { font-size: 0.8rem; font-weight: 700; color: var(--encre); text-transform: capitalize; }
+.graphique-mois-val { font-size: 0.72rem; color: var(--gris); text-align: center; }
+
+.graphique-donut-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; }
+.graphique-donut-svg { width: 150px; height: 150px; flex-shrink: 0; }
+.donut-pct { font-size: 1.5rem; font-weight: 800; fill: var(--vert-nuit); }
+.donut-sous { font-size: 0.75rem; font-weight: 600; fill: var(--gris); }
+.graphique-donut-legende { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; flex: 1; min-width: 180px; }
+.graphique-donut-legende li { display: flex; align-items: flex-start; gap: 10px; }
+.graphique-donut-legende li i { margin-top: 5px; }
+.graphique-donut-legende span { display: block; font-size: 0.84rem; color: var(--gris); }
+.graphique-donut-legende strong { display: block; font-size: 1.05rem; color: var(--vert-nuit); font-variant-numeric: tabular-nums; }
+
+.donateur-projets-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 18px; }
+.donateur-projet-carte { border: 1px solid var(--trait); border-radius: 12px; overflow: hidden; background: var(--fond-teinte); display: flex; flex-direction: column; }
+.donateur-projet-img { position: relative; aspect-ratio: 16 / 10; background: var(--vert-nuit); }
+.donateur-projet-img img { object-fit: cover; }
+.donateur-projet-corps { padding: 16px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.donateur-projet-corps h3 { margin: 4px 0 2px; font-size: 1.05rem; color: var(--vert-nuit); }
+.donateur-projet-liens { margin-top: auto; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-top: 6px; }
+
+.statut-pilule { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; }
+.statut-paid { background: var(--vert-clair); color: var(--principal-fonce); }
+.statut-pending { background: #fef3d6; color: #7a4f01; }
+.statut-failed, .statut-cancelled { background: #fdecec; color: var(--erreur); }

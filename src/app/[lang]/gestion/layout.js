@@ -21,7 +21,7 @@ export default async function MiseEnPageGestion({ children, params }) {
       admin: l === "en" ? "Super Admin" : "Super Admin",
       membre: l === "en" ? "Site Manager" : "Gestionnaire",
       tresorier: l === "en" ? "Treasurer" : "Trésorier",
-      encadrant: l === "en" ? "Observer" : "Encadrant",
+      encadrant: l === "en" ? "Donor" : "Donateur",
     }[role] || role;
 
   let pendingCount = 0;

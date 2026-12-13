@@ -5,6 +5,7 @@ import { cheminPhoto } from "@/donnees/projets";
 import { PARITE_FCFA, chargerTransparenceSite } from "@/lib2/serveur";
 import Apparition from "@/components/Apparition";
 import Compteur from "@/components/Compteur";
+import GraphiquesDons from "@/components/GraphiquesDons";
 import Parallaxe from "@/components/Parallaxe";
 
 export async function generateMetadata({ params }) {
@@ -66,6 +67,16 @@ export default async function Transparence({ params }) {
       </section>
 
       <section className="section">
+        <GraphiquesDons
+          ecritures={stats.recentEntries}
+          totalCollecteFcfa={stats.collectedFcfa}
+          totalDepenseFcfa={stats.spentFcfa}
+          soldeFcfa={stats.balanceFcfa}
+          lang={lang}
+        />
+      </section>
+
+      <section className="section section-teintee">
         <Apparition className="duo">
           <div>
             <h2>{t.repartitionTitre}</h2>
@@ -132,6 +143,16 @@ export default async function Transparence({ params }) {
       </section>
 
       <section className="section">
+        <GraphiquesDons
+          ecritures={stats.recentEntries}
+          totalCollecteFcfa={stats.collectedFcfa}
+          totalDepenseFcfa={stats.spentFcfa}
+          soldeFcfa={stats.balanceFcfa}
+          lang={lang}
+        />
+      </section>
+
+      <section className="section section-teintee">
         <Apparition className="duo">
           <div>
             <h2>{t.decisionTitre}</h2>

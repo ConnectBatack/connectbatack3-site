@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import ChampMotDePasse from "@/components/ChampMotDePasse";
 
 const ROLES_EQUIPE = [
   {
@@ -311,8 +312,7 @@ export default function ParametresAdmin({ t, lang, session, orgInitiale, utilisa
             <div className="gestion-grille-form">
               <label className="champ">
                 {t.mdpActuel}
-                <input
-                  type="password"
+                <ChampMotDePasse
                   required
                   autoComplete="current-password"
                   value={mdp.current_password}
@@ -321,8 +321,7 @@ export default function ParametresAdmin({ t, lang, session, orgInitiale, utilisa
               </label>
               <label className="champ">
                 {t.mdpNouveau}
-                <input
-                  type="password"
+                <ChampMotDePasse
                   required
                   minLength={12}
                   autoComplete="new-password"
@@ -332,8 +331,7 @@ export default function ParametresAdmin({ t, lang, session, orgInitiale, utilisa
               </label>
               <label className="champ">
                 {t.mdpConfirmer}
-                <input
-                  type="password"
+                <ChampMotDePasse
                   required
                   minLength={12}
                   autoComplete="new-password"
@@ -643,8 +641,7 @@ export default function ParametresAdmin({ t, lang, session, orgInitiale, utilisa
               </label>
               <label className="champ champ-large">
                 {t.motDePasseTemporaire}
-                <input
-                  type="password"
+                <ChampMotDePasse
                   required
                   minLength={12}
                   placeholder="Minimum 12 caractères (à changer à la 1re connexion)"

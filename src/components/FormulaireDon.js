@@ -14,6 +14,7 @@ import {
 import { obtenirListePays } from "@/donnees/pays";
 import { formatEuroArrondi, formatEuroExact, formatFcfa } from "@/lib/monnaie";
 import { covidebaComptes } from "@/donnees/covideba";
+import ChampMotDePasse from "@/components/ChampMotDePasse";
 
 const champsParEtape = {
   1: ["montant", "projet"],
@@ -488,9 +489,8 @@ export default function FormulaireDon({
                         <span>
                           {ui.mdpLabel} <span className="obligatoire">({t.obligatoire})</span>
                         </span>
-                        <input
+                        <ChampMotDePasse
                           id="don-mdp"
-                          type="password"
                           minLength={12}
                           maxLength={128}
                           autoComplete="new-password"

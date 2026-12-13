@@ -316,6 +316,23 @@ export async function chargerTransparenceSite() {
   }
 }
 
+export async function chargerMesDons() {
+  try {
+    const token =
+      typeof OpenAPI.TOKEN === "function" ? await OpenAPI.TOKEN({ method: "GET", url: "" }) : OpenAPI.TOKEN;
+    if (typeof token !== "string" || !token) return [];
+    const res = await fetch(`${OpenAPI.BASE}/api/v1/donations/my-donations`, {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: "no-store",
+    });
+    if (!res.ok) return [];
+    const data = await res.json();
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
+  }
+}
+
 export async function chargerRegistreGestion(limit = 100) {
   try {
     const [summary, entriesRes] = await Promise.all([

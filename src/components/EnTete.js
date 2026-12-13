@@ -37,9 +37,14 @@ export default function EnTete({ dict, lang, contact = covidebaContact }) {
             </Link>
           ))}
         </nav>
-        <Link className="bouton bouton-principal" href={`/${lang}/don`}>
-          {dict.nav.don}
-        </Link>
+        <div className="entete-actions">
+          <Link className="bouton bouton-contour entete-compte-btn" href={`/${lang}/connexion`}>
+            {lang === "en" ? "Sign in" : "Connexion"}
+          </Link>
+          <Link className="bouton bouton-principal" href={`/${lang}/don`}>
+            {dict.nav.don}
+          </Link>
+        </div>
         {/* Menu pour téléphone : fonctionne sans JavaScript grâce à <details>. */}
         <MenuMobile libelle={dict.nav.menu}>
           <nav aria-label={dict.nav.menu}>
@@ -49,6 +54,9 @@ export default function EnTete({ dict, lang, contact = covidebaContact }) {
               </Link>
             ))}
             <Link href={`/${lang}/don`}>{dict.nav.don}</Link>
+            <Link href={`/${lang}/connexion`}>
+              {lang === "en" ? "Sign in" : "Connexion"}
+            </Link>
             {aContact && <hr className="menu-separateur" />}
             {contact.telephone && <a href={telHref}>{contact.telephone}</a>}
             {contact.email && <a href={mailHref}>{contact.email}</a>}

@@ -1,13 +1,37 @@
 import Link from "next/link";
 import { exigerSession } from "@/lib/session";
 import { chargerGestion, langueGestion } from "@/i18n/gestion";
-import { chargerInstancePlanGestion, chargerRegistreGestion } from "@/lib2/serveur";
+import {
+  chargerInstancePlanGestion,
+  chargerMesDons,
+  chargerProjetsSite,
+  chargerRegistreGestion,
+} from "@/lib2/serveur";
 import TableauEcritures from "@/components/gestion/TableauEcritures";
+import EspaceDonateur from "@/components/gestion/EspaceDonateur";
 import { formatFcfa } from "@/lib/monnaie";
 
 export default async function TableauDeBord({ params }) {
   const { lang } = await params;
   const session = await exigerSession(lang);
+
+  if (session.role === "encadrant") {
+    const [mesDons, projets, reg] = await Promise.all([
+      chargerMesDons(),
+      chargerProjetsSite(),
+      chargerRegistreGestion(100),
+    ]);
+    return (
+      <EspaceDonateur
+        lang={lang}
+        session={session}
+        mesDons={mesDons}
+        projets={projets}
+        ecritures={reg.ecritures}
+        summary={reg.summary}
+      />
+    );
+  }
   const [g, reg, plan] = await Promise.all([
     chargerGestion(lang),
     chargerRegistreGestion(10),
